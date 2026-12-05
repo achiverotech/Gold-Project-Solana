@@ -3,7 +3,7 @@
 A live dashboard that answers two questions about every gold-backed token trading on Solana:
 
 1. **Is it fairly priced?** Each token is converted to US dollars per gram of fine gold and compared with a gold benchmark.
-2. **What does it cost to get out?** What real sales of about $1,000, $10,000 and $100,000 cost over the past week, measured from onchain trades, with an upper estimate where no such sales happened.
+2. **What does it cost to get out?** What real sales of about $1,000, $10,000 and $100,000 cost over the past week, measured from onchain trades, with a rough estimate where too few such sales happened.
 
 Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data & Media track. Built from scratch during the hackathon window.
 
@@ -34,8 +34,8 @@ The product is built on Solana onchain data. For each gold token's Solana mint a
 - **Like-for-like price:** Solana price ÷ grams of fine gold per token. Gold content per token is kept in `tokens.config.json` with a source link. Tokens whose gold content is not yet verified show no premium; the page shows the gold content their price implies instead.
 - **Solana price:** volume-weighted average across pools against dollar tokens or SOL that traded in the last 24 hours (at least $1,000 in reserves, within 20% of the median). Gold-to-gold pools are used only when no such pool traded.
 - **Tradable liquidity:** only reserves in pools against dollar tokens or SOL. A gold-to-gold pool is a swap, not an exit, and a pool against a thinly traded token can report reserves that cannot absorb a sale; both are listed but not counted.
-- **Exit cost, observed:** from real trades in the three most traded cash pools over the past seven days. Each sale's cash value per token is compared with the median of up to ten earlier trades in the same pool within the previous hour. The figure for a size is the median across sales between one third and three times that size, shown only with at least five such sales. Includes pool fees.
-- **Exit cost, estimated:** where no sales of that size were seen, an upper estimate from the constant-product formula on combined tradable reserves, `size / (reserves / 2 + size)`, marked "up to".
+- **Exit cost, observed:** from real trades in the three most traded cash pools over the past seven days. Each sale's cash value per token is compared with the median of up to ten earlier trades in the same pool within the previous hour. Sales above $2,500 are also collected for the whole week and compared with the pool's last completed hourly close. The figure for a size is the median across sales between one third and three times that size, shown only with at least five such sales. Includes pool fees.
+- **Exit cost, estimated:** where fewer than five sales of that size were seen, a rough estimate from the constant-product formula on combined tradable reserves, `size / (reserves / 2 + size)`, marked "~". It ignores fees and concentrated liquidity, so it can be well above or below the real cost.
 
 Limits: the benchmark can itself drift from the bullion price; reserve figures are in USD and assume a balanced pool; routing across several pools is not modelled.
 

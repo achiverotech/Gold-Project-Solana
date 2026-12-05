@@ -113,8 +113,8 @@
         td = el('td', 'num ' + impactClass(c), '−' + c.toFixed(2) + '%');
         td.appendChild(el('span', 'sub', 'seen in ' + obs.n + ' sales'));
       } else if (est !== null && est !== undefined) {
-        td = el('td', 'num muted', 'up to −' + est.toFixed(est < 1 ? 2 : 1) + '%');
-        td.appendChild(el('span', 'sub', 'estimate, no such sales'));
+        td = el('td', 'num muted', '~−' + est.toFixed(est < 1 ? 2 : 1) + '%');
+        td.appendChild(el('span', 'sub', obs && obs.n ? 'rough estimate, only ' + obs.n + ' sales' : 'rough estimate, no such sales'));
       } else {
         td = el('td', 'num', '–');
       }
@@ -138,8 +138,9 @@
     var ob = t.solana.observedExit;
     if (ob && ob.trades) {
       var bits = [ob.trades + ' trades checked over ' + (ob.windowHours < 48 ? ob.windowHours.toFixed(0) + ' hours' : (ob.windowHours / 24).toFixed(1) + ' days')];
+      if (ob.medianTradeUsd) bits.push('typical trade ' + compact(ob.medianTradeUsd));
       if (ob.typicalSmallTradeCostPct !== null) bits.push('small trades cost about ' + Math.max(0, ob.typicalSmallTradeCostPct).toFixed(2) + '%');
-      if (ob.largestSell) bits.push('largest sale ' + compact(ob.largestSell.usd) + ' at ' + (ob.largestSell.costPct >= 0 ? '−' : '+') + Math.abs(ob.largestSell.costPct).toFixed(2) + '%');
+      if (ob.largestSell) bits.push('largest sale measured ' + compact(ob.largestSell.usd) + ' at ' + (ob.largestSell.costPct >= 0 ? '−' : '+') + Math.abs(ob.largestSell.costPct).toFixed(2) + '%');
       c.appendChild(el('p', 'obs', bits.join(' · ')));
     }
     c.appendChild(sparkline(t.history, t.historyKind));

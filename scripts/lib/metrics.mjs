@@ -146,17 +146,46 @@ export function tradeCosts(trades) {
   return out;
 }
 
-// poolsTrades: array of per-pool raw trade arrays (costs are measured within each pool).
+// Larger sales fetched separately (so their neighbours are missing) are measured against
+// the close of the last completed hourly candle of the same pool, if one exists within
+// three hours. Noisier than the trade-to-trade reference, since gold itself can move
+// within the hour, but it covers the full week for the sale sizes that matter most.
+// candles: [[unixSeconds, closeUsd]] with unixSeconds = start of the hour.
+export function candleCosts(trades, candles) {
+  const cs = [...(candles ?? [])].sort((x, y) => x[0] - y[0]);
+  const out = [];
+  for (const t of trades) {
+    let ref = null;
+    for (let i = cs.length - 1; i >= 0; i--) {
+      if (cs[i][0] + 3600 <= t.ts) { if (t.ts - (cs[i][0] + 3600) <= 3 * 3600) ref = cs[i][1]; break; }
+    }
+    if (!(ref > 0)) continue;
+    const costPct = (t.side === 'sell' ? (ref - t.price) / ref : (t.price - ref) / ref) * 100;
+    if (Math.abs(costPct) > 50) continue;
+    out.push({ ...t, costPct, ref: 'candle' });
+  }
+  return out;
+}
+
+// pools: [{ trades: rawTrade[], bigTrades?: rawTrade[], candles?: [[ts, close]] }]
+// (a plain array of raw trades per pool is also accepted).
 // For each sale size S, the median cost of real sales between S/3 and 3S, if at least
 // `minN` such sales were seen.
-export function observedExit(poolsTrades, mint, sizes = [1000, 10000, 100000], minN = 5) {
+export function observedExit(pools, mint, sizes = [1000, 10000, 100000], minN = 5) {
   let all = [];
   let n = 0, from = Infinity, to = -Infinity;
-  for (const raw of poolsTrades) {
-    const norm = normaliseTrades(raw, mint);
+  const sizesSeen = [];
+  for (const pool of pools) {
+    const p = Array.isArray(pool) ? { trades: pool } : pool;
+    const norm = normaliseTrades(p.trades ?? [], mint);
     n += norm.length;
+    for (const t of norm) sizesSeen.push(t.usd);
     if (norm.length) { from = Math.min(from, norm[0].ts); to = Math.max(to, norm[norm.length - 1].ts); }
-    all = all.concat(tradeCosts(norm));
+    const near = tradeCosts(norm);
+    const seen = new Set(near.map((t) => t.ts + ':' + t.usd.toFixed(2)));
+    const big = candleCosts(normaliseTrades(p.bigTrades ?? [], mint), p.candles)
+      .filter((t) => !seen.has(t.ts + ':' + t.usd.toFixed(2)));
+    all = all.concat(near, big);
   }
   const sells = all.filter((t) => t.side === 'sell');
   const bySize = {};
@@ -170,6 +199,7 @@ export function observedExit(poolsTrades, mint, sizes = [1000, 10000, 100000], m
     trades: n,
     measuredSells: sells.length,
     windowHours: n ? (to - from) / 3600 : 0,
+    medianTradeUsd: median(sizesSeen),
     typicalSmallTradeCostPct: small.length >= minN ? median(small) : null,
     largestSell: largest && { usd: largest.usd, costPct: largest.costPct },
     bySize,
@@ -198,7 +228,7 @@ export function reading({ premium, impact10k, observed10k, unitVerified, tradabl
     notes.push(`Real sales of around $10,000 in the past week cost about ${c.toFixed(2)}% against the recent pool price (${observed10k.n} sales).`);
   } else if (impact10k !== null) {
     exit = level(impact10k);
-    notes.push(`No sales near $10,000 were seen in the past week, so the exit cost is only an upper estimate: up to about ${impact10k.toFixed(1)}%.`);
+    notes.push(`Fewer than five sales near $10,000 were seen in the past week, so the exit cost is only a rough estimate from pool reserves: about ${impact10k.toFixed(1)}%.`);
   } else {
     notes.push('No Solana pool against dollars or SOL was found, so no exit cost is estimated.');
   }

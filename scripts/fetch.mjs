@@ -63,6 +63,7 @@ const ohlcvByToken = {};
 const tradesByToken = {};
 const TRADE_POOLS = 3; // most traded cash pools per token
 const TRADE_PAGES = 4; // up to 300 trades per page, newest first
+const BIG_TRADE_USD = 2500; // larger trades are also fetched on their own for the full week
 for (const t of solTokens) {
   const addr = t.platforms.solana;
   const res = await safe(
@@ -108,6 +109,18 @@ for (const t of solTokens) {
     .sort((x, y) => y.volume24hUsd - x.volume24hUsd)
     .slice(0, TRADE_POOLS);
   tradesByToken[t.id] = [];
+  const toTrade = (d) => {
+    const a = d.attributes ?? {};
+    return a.is_anomalous ? null : {
+      ts: Math.floor(Date.parse(a.block_timestamp) / 1000),
+      fromAddr: a.from_token_address,
+      toAddr: a.to_token_address,
+      fromAmt: Number(a.from_token_amount),
+      toAmt: Number(a.to_token_amount),
+      pFromUsd: Number(a.price_from_in_usd),
+      pToUsd: Number(a.price_to_in_usd),
+    };
+  };
   for (const p of tradePools) {
     const list = [];
     let cursor = null;
@@ -116,23 +129,27 @@ for (const t of solTokens) {
       if (cursor) params.cursor = cursor;
       const r = await safe(`trades ${t.id}`, () => cg(`/onchain/networks/solana/pools/${p.address}/trades`, params), null);
       if (!r) break;
-      for (const d of r.data ?? []) {
-        const a = d.attributes ?? {};
-        if (a.is_anomalous) continue;
-        list.push({
-          ts: Math.floor(Date.parse(a.block_timestamp) / 1000),
-          fromAddr: a.from_token_address,
-          toAddr: a.to_token_address,
-          fromAmt: Number(a.from_token_amount),
-          toAmt: Number(a.to_token_amount),
-          pFromUsd: Number(a.price_from_in_usd),
-          pToUsd: Number(a.price_to_in_usd),
-        });
-      }
+      for (const d of r.data ?? []) { const x = toTrade(d); if (x) list.push(x); }
       cursor = r.meta?.next_cursor ?? null;
       if (!cursor) break;
     }
-    tradesByToken[t.id].push(list);
+    // Larger trades across the whole week, plus this pool's hourly closes to price them against.
+    const bigRes = await safe(
+      `big trades ${t.id}`,
+      () => cg(`/onchain/networks/solana/pools/${p.address}/trades`, { trading_period: '7d', per_page: 300, token: addr, trade_volume_in_usd_greater_than: BIG_TRADE_USD }),
+      { data: [] }
+    );
+    const bigTrades = (bigRes.data ?? []).map(toTrade).filter(Boolean);
+    let candles = [];
+    if (bigTrades.length) {
+      const o = await safe(
+        `pool candles ${t.id}`,
+        () => cg(`/onchain/networks/solana/pools/${p.address}/ohlcv/hour`, { aggregate: 1, limit: 200, currency: 'usd', token: addr }),
+        null
+      );
+      candles = (o?.data?.attributes?.ohlcv_list ?? []).map((c) => [c[0], c[4]]);
+    }
+    tradesByToken[t.id].push({ trades: list, bigTrades, candles });
   }
   await sleep(250);
 }

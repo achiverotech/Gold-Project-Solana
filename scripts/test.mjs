@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { writeFile, mkdir } from 'node:fs/promises';
 import {
   TROY_OZ_G, median, solanaPrice, pickHistoryPool, classifyPools, premiumPct,
-  normaliseTrades, tradeCosts, observedExit, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
+  normaliseTrades, tradeCosts, candleCosts, observedExit, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
 } from './lib/metrics.mjs';
 import { mockRaw, mockUnits } from './mock.mjs';
 
@@ -113,6 +113,14 @@ assert.ok(paxg.history.length > 100);
   assert.equal(o.bySize[100000].medianPct, null);
   near(o.largestSell.usd, 9960);
   assert.equal(observedExit([], G).trades, 0);
+  // big sales priced against the last completed hourly candle
+  const cc = candleCosts(normaliseTrades([sell(7300, 100, 99), sell(100000, 100, 99)], G), [[0, 101], [3600, 100]]);
+  assert.equal(cc.length, 1); // 7300 uses the candle that closed at 7200; 100000 has no candle within 3h
+  near(cc[0].costPct, 1, 1e-9);
+  // merged: the same sale seen in both lists is counted once
+  const dup = observedExit([{ trades: raw, bigTrades: raw.filter((x) => x.fromAmt === 100), candles: [[-3600, 100]] }], G);
+  assert.equal(dup.bySize[10000].n, 5);
+  near(dup.medianTradeUsd, 10, 1e-9);
 }
 
 console.log('All tests passed.');
