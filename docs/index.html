@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold on Solana: fair price and exit cost</title>
+<meta name="description" content="Is tokenized gold on Solana fairly priced, and what does it cost to get out? Like-for-like pricing per gram, premium to the gold benchmark, and exit-cost estimates.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Tokenized gold on Solana</p>
+    <h1>Is it fairly priced, and what does it cost to get out?</h1>
+    <p class="lede">Every gold-backed token trading on Solana, converted to US dollars per gram of fine gold, compared with a gold benchmark, and tested for how much a sale would move the price.</p>
+    <p class="stamp" id="stamp">Loading data…</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="sample" class="banner" hidden>
+    <strong>Sample data.</strong> These figures are invented placeholders used to test the page. They are replaced by live CoinGecko data on the first scheduled run.
+  </div>
+  <div id="errors" class="banner warn" hidden></div>
+
+  <section aria-label="Summary" class="tiles" id="tiles"></section>
+
+  <section>
+    <h2>Token by token</h2>
+    <p class="hint">Sorted by liquidity on Solana. "Premium" is the token's Solana price per gram against the benchmark. "Exit cost" is the estimated price move from selling that amount into the deepest pool.</p>
+    <div class="tablewrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th scope="col">Token</th>
+            <th scope="col">Gold per token</th>
+            <th scope="col" class="num">Solana price</th>
+            <th scope="col" class="num">USD per gram</th>
+            <th scope="col" class="num">Premium</th>
+            <th scope="col" class="num">Liquidity</th>
+            <th scope="col" class="num">24h volume</th>
+            <th scope="col" class="num">Exit $1k</th>
+            <th scope="col" class="num">Exit $10k</th>
+            <th scope="col" class="num">Exit $100k</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Reading each token</h2>
+    <div id="cards" class="cards"></div>
+  </section>
+
+  <section class="method">
+    <h2>How the numbers are made</h2>
+    <dl>
+      <dt>Gold benchmark</dt>
+      <dd>The median global CoinGecko price of PAX Gold and Tether Gold, each one fine troy ounce (31.1035 g) per token. It stands in for spot gold and can itself drift slightly from the bullion price.</dd>
+      <dt>Like-for-like pricing</dt>
+      <dd>Tokens represent different amounts of gold: an ounce, a gram, or a share of a fund. Each Solana price is divided by the token's gold content so all are compared in US dollars per gram. Where the gold content has not been verified from the issuer, no premium is shown; the page shows the gold content the price implies instead.</dd>
+      <dt>Solana price</dt>
+      <dd>Liquidity-weighted average across the token's Solana pools, ignoring pools with under $1,000 in reserves.</dd>
+      <dt>Exit cost</dt>
+      <dd>Estimated with the constant-product formula on the deepest pool, assuming half the reserves sit on each side. Concentrated-liquidity pools usually do better than this near the current price, and routing across several pools can too, so treat it as a cautious estimate, not a quote.</dd>
+    </dl>
+    <p class="hint">This page is information, not financial advice. It does not connect to a wallet and cannot trade.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>Data provided by <a href="https://www.coingecko.com/en/api" rel="noopener">CoinGecko</a>. Onchain data is read from Solana DEX pools through the CoinGecko API.</p>
+  <p>Built for the Long Tail hackathon, Analytics, Data &amp; Media track.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
