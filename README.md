@@ -79,8 +79,24 @@ tokens.config.json    grams of fine gold per token, with sources
 
 ## Screenshots
 
-_To be added once live data is flowing._
+Summary and table, with live data:
+
+![Summary tiles and the start of the token table](docs/screenshots/overview.png)
+
+Token table: like-for-like price, premium, tradable liquidity and exit cost:
+
+![Token table](docs/screenshots/table.png)
+
+Per-token reading with pools and seven-day premium:
+
+![Token cards](docs/screenshots/cards.png)
+
+## Live site
+
+https://achiverotech.github.io/Gold-Project-Solana/
 
 ## Attribution and disclaimer
 
-Data provided by [CoinGecko](https://www.coingecko.com/en/api). This project is information only and is not financial advice.
+Market data provided by [CoinGecko](https://www.coingecko.com). On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com). Powered by [CoinGecko API](https://www.coingecko.com/en/api/).
+
+This project is independent and is not affiliated with or endorsed by CoinGecko. It is information only and is not financial advice.
