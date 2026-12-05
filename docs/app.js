@@ -98,7 +98,11 @@
     tr.appendChild(el('td', 'num', usd(t.solana.priceUsd, 2)));
     tr.appendChild(el('td', 'num', usd(t.solana.pricePerGramUsd, 2)));
     tr.appendChild(el('td', 'num ' + premiumClass(t.solana.premiumPct), pct(t.solana.premiumPct, 2)));
-    tr.appendChild(el('td', 'num', compact(t.solana.liquidityUsd)));
+    var liq = el('td', 'num', compact(t.solana.liquidityUsd));
+    if (t.solana.reportedLiquidityUsd > t.solana.liquidityUsd * 1.5 + 1000) {
+      liq.appendChild(el('span', 'sub', 'of ' + compact(t.solana.reportedLiquidityUsd) + ' reported'));
+    }
+    tr.appendChild(liq);
     tr.appendChild(el('td', 'num', compact(t.solana.volume24hUsd)));
     [1000, 10000, 100000].forEach(function (s) {
       var v = t.solana.exitImpactPct ? t.solana.exitImpactPct[s] : null;
@@ -124,6 +128,18 @@
     cap.appendChild(el('span', null, t.historyKind === 'premiumPct' ? 'Premium to benchmark, 7 days (dashed line = 0%)' : 'Implied grams of gold per token, 7 days'));
     cap.appendChild(el('span', null, t.solana.bestPool ? 'Deepest pool: ' + t.solana.bestPool.name : 'No pool'));
     c.appendChild(cap);
+    if (t.solana.pools && t.solana.pools.length) {
+      var ul = el('ul', 'pools');
+      t.solana.pools.slice(0, 5).forEach(function (p) {
+        var li = el('li');
+        li.appendChild(el('span', 'pn', p.name + (p.dex ? ' · ' + p.dex : '')));
+        li.appendChild(el('span', 'pv', compact(p.reserveUsd) + ' reserves · ' + compact(p.volume24hUsd) + ' 24h'));
+        if (!p.trusted) li.appendChild(el('span', 'tag', 'thin pair'));
+        if (!p.active) li.appendChild(el('span', 'tag', 'no recent trades'));
+        ul.appendChild(li);
+      });
+      c.appendChild(ul);
+    }
     c.appendChild(el('div', 'addr', 'Solana mint: ' + t.solanaAddress));
     return c;
   }
@@ -144,7 +160,7 @@
       tiles.appendChild(tile('Gold benchmark', usd(s.benchmark.usdPerTroyOz, 2), 'per troy ounce'));
       tiles.appendChild(tile('Per gram', usd(s.benchmark.usdPerGram, 2), 'fine gold'));
       tiles.appendChild(tile('Gold tokens on Solana', String(s.totals.tokensOnSolana), 'tracked by CoinGecko'));
-      tiles.appendChild(tile('Liquidity on Solana', compact(s.totals.liquidityUsd), 'in DEX pools'));
+      tiles.appendChild(tile('Tradable liquidity', compact(s.totals.liquidityUsd), 'in pools against major assets'));
       var turn = s.totals.liquidityUsd > 0 ? (s.totals.volume24hUsd / s.totals.liquidityUsd) * 100 : null;
       tiles.appendChild(tile('24h volume', compact(s.totals.volume24hUsd), turn === null ? '' : turn.toFixed(0) + '% of liquidity'));
       var tbody = document.querySelector('#table tbody');

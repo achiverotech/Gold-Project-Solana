@@ -59,3 +59,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .foot { margin-top: 40px; padding-top: 16px; padding-bottom: 40px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 a { color: var(--gold); }
 @media (max-width: 640px) { .method dl { grid-template-columns: 1fr; } }
+ul.pools { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); font-size: 12px; }
+ul.pools li { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 3px 0; align-items: baseline; }
+ul.pools .pn { font-weight: 600; }
+ul.pools .pv { color: var(--muted); }

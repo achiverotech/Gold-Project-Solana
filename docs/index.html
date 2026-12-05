@@ -37,7 +37,7 @@
             <th scope="col" class="num">Solana price</th>
             <th scope="col" class="num">USD per gram</th>
             <th scope="col" class="num">Premium</th>
-            <th scope="col" class="num">Liquidity</th>
+            <th scope="col" class="num">Tradable liquidity</th>
             <th scope="col" class="num">24h volume</th>
             <th scope="col" class="num">Exit $1k</th>
             <th scope="col" class="num">Exit $10k</th>
@@ -62,9 +62,11 @@
       <dt>Like-for-like pricing</dt>
       <dd>Tokens represent different amounts of gold: an ounce, a gram, or a share of a fund. Each Solana price is divided by the token's gold content so all are compared in US dollars per gram. Where the gold content has not been verified from the issuer, no premium is shown; the page shows the gold content the price implies instead.</dd>
       <dt>Solana price</dt>
-      <dd>Liquidity-weighted average across the token's Solana pools, ignoring pools with under $1,000 in reserves.</dd>
+      <dd>Volume-weighted average across the token's Solana pools that traded in the last 24 hours, ignoring pools with under $1,000 in reserves and pools priced more than 20% from the median. If nothing traded, a liquidity-weighted average is used instead.</dd>
+      <dt>Tradable liquidity</dt>
+      <dd>Only reserves in pools paired with a major asset (USDC, USDT, SOL and similar, or another gold token) are counted. A pool paired with a thinly traded token can report large reserves that cannot actually absorb a sale, so those are shown but not counted.</dd>
       <dt>Exit cost</dt>
-      <dd>Estimated with the constant-product formula on the deepest pool, assuming half the reserves sit on each side. Concentrated-liquidity pools usually do better than this near the current price, and routing across several pools can too, so treat it as a cautious estimate, not a quote.</dd>
+      <dd>Estimated with the constant-product formula on the deepest pool paired with a major asset, assuming half the reserves sit on each side. Concentrated-liquidity pools usually do better than this near the current price, and routing across several pools can too, so treat it as a cautious estimate, not a quote.</dd>
     </dl>
     <p class="hint">This page is information, not financial advice. It does not connect to a wallet and cannot trade.</p>
   </section>

@@ -7,8 +7,6 @@ A live dashboard that answers two questions about every gold-backed token tradin
 
 Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data & Media track. Built from scratch during the hackathon window.
 
-> Status: the first version shows clearly labelled sample data until the first scheduled run replaces it with live data.
-
 ## Why it exists
 
 Gold tokens are not interchangeable. One token may represent a troy ounce, another a gram, another a share of a fund, so raw prices cannot be compared. And a token that tracks gold well is of little use if the pool is too shallow to sell into. This page puts every token on the same per-gram basis and shows the exit cost next to the price.
@@ -33,8 +31,9 @@ The product is built on Solana onchain data. For each gold token's Solana mint a
 
 - **Benchmark:** median global price of PAX Gold and Tether Gold, each one fine troy ounce (31.1034768 g). It is a proxy for spot gold.
 - **Like-for-like price:** Solana price ÷ grams of fine gold per token. Gold content per token is kept in `tokens.config.json` with a source link. Tokens whose gold content is not yet verified show no premium; the page shows the gold content their price implies instead.
-- **Solana price:** liquidity-weighted average across pools with at least $1,000 in reserves.
-- **Exit cost:** constant-product estimate on the deepest pool, `size / (reserve / 2 + size)`. Concentrated-liquidity pools usually do better near the current price, so this is a cautious estimate, not a quote.
+- **Solana price:** volume-weighted average across pools that traded in the last 24 hours (at least $1,000 in reserves, within 20% of the median). Liquidity-weighted if nothing traded.
+- **Tradable liquidity:** only reserves in pools paired with a major asset (USDC, USDT, SOL and similar, or another gold token) are counted. Reserves quoted against thinly traded tokens are shown but excluded.
+- **Exit cost:** constant-product estimate on the deepest pool paired with a major asset, `size / (reserve / 2 + size)`. Concentrated-liquidity pools usually do better near the current price, so this is a cautious estimate, not a quote.
 
 Limits: the benchmark can itself drift from the bullion price; reserve figures are in USD and assume a balanced pool; routing across several pools is not modelled.
 
