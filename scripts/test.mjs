@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { writeFile, mkdir } from 'node:fs/promises';
 import {
-  TROY_OZ_G, median, solanaPrice, premiumPct, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
+  TROY_OZ_G, median, solanaPrice, pickHistoryPool, premiumPct, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
 } from './lib/metrics.mjs';
 import { mockRaw, mockUnits } from './mock.mjs';
 
@@ -14,13 +14,28 @@ assert.equal(median([3, 1, 2]), 2);
 assert.equal(median([4, 2]), 3);
 assert.equal(median([NaN]), null);
 
-// liquidity-weighted price ignores dust pools
+// price: volume-weighted over active pools, dust and stale pools ignored
 near(solanaPrice([
-  { priceUsd: 100, reserveUsd: 3000 },
-  { priceUsd: 200, reserveUsd: 1000 },
-  { priceUsd: 9999, reserveUsd: 10 },
-]), 125);
-assert.equal(solanaPrice([{ priceUsd: 100, reserveUsd: 10 }]), null);
+  { priceUsd: 100, reserveUsd: 3000, volume24hUsd: 3000 },
+  { priceUsd: 200, reserveUsd: 1000, volume24hUsd: 1000 }, // >20% from median of [100,200]=150 -> both dropped? no: 100/150-1=-33%
+]).price, 150); // both outside 20% band -> falls back to the median
+near(solanaPrice([
+  { priceUsd: 100, reserveUsd: 3000, volume24hUsd: 3000 },
+  { priceUsd: 104, reserveUsd: 1000, volume24hUsd: 1000 },
+  { priceUsd: 9999, reserveUsd: 10, volume24hUsd: 0 },      // dust
+  { priceUsd: 150, reserveUsd: 5e6, volume24hUsd: 0 },      // deep but never trades -> ignored while others trade
+]).price, 101);
+// nothing traded: liquidity-weighted
+near(solanaPrice([
+  { priceUsd: 100, reserveUsd: 3000, volume24hUsd: 0 },
+  { priceUsd: 104, reserveUsd: 1000, volume24hUsd: 0 },
+]).price, 101);
+assert.equal(solanaPrice([{ priceUsd: 100, reserveUsd: 10 }]).price, null);
+// history pool: most traded wins over deepest
+assert.equal(pickHistoryPool([
+  { address: 'deep', priceUsd: 1, reserveUsd: 9e6, volume24hUsd: 0, counterSymbol: 'OBSCURE' },
+  { address: 'busy', priceUsd: 1, reserveUsd: 5e4, volume24hUsd: 9e4, counterSymbol: 'USDC' },
+]).address, 'busy');
 
 // premium
 near(premiumPct(101, 100), 1, 1e-9);
@@ -45,7 +60,7 @@ assert.equal(snap.sample, true);
 near(snap.benchmark.usdPerTroyOz, 4450, 1e-6); // median of 4452 and 4448
 assert.equal(snap.tokens.length, 3); // tether-gold has no Solana address in the mock
 const paxg = snap.tokens.find((t) => t.id === 'pax-gold');
-near(paxg.solana.priceUsd, (4455 * 6e6 + 4461 * 1e6) / 7e6, 1e-6);
+near(paxg.solana.priceUsd, (4455 * 1.5e6 + 4461 * 3e5) / 1.8e6, 1e-6); // volume-weighted
 near(paxg.solana.premiumPct, (paxg.solana.priceUsd / 4450 - 1) * 100, 1e-6);
 assert.equal(paxg.solana.poolCount, 2);
 assert.equal(paxg.reading.price, 'fair');
@@ -57,7 +72,11 @@ const thin = snap.tokens.find((t) => t.id === 'sample-thin-gold');
 assert.equal(thin.unit.verified, false);
 assert.equal(thin.solana.premiumPct, null);
 assert.equal(thin.historyKind, 'impliedGrams');
-assert.equal(thin.reading.exit, 'hard'); // 10k into a 60k pool
+assert.equal(thin.reading.exit, 'hard'); // 10k into the 60k USDC pool, not the 9M obscure pool
+near(thin.solana.liquidityUsd, 60_000);
+near(thin.solana.reportedLiquidityUsd, 9_060_000);
+near(thin.solana.priceUsd, 4330); // the untraded obscure pool does not set the price
+assert.ok(thin.reading.text.includes('thinly traded'));
 assert.ok(paxg.history.length > 100);
 
 console.log('All tests passed.');

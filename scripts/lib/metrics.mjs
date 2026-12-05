@@ -21,16 +21,52 @@ export function benchmarkPerGram(markets, units, benchmarkIds) {
   return median(perGram);
 }
 
-// Liquidity-weighted Solana price of one token across its pools.
-// Pools below minReserveUsd are ignored as dust.
-export function solanaPrice(pools, minReserveUsd = 1000) {
-  let w = 0, s = 0;
-  for (const p of pools) {
-    if (!(p.reserveUsd >= minReserveUsd) || !Number.isFinite(p.priceUsd)) continue;
-    w += p.reserveUsd;
-    s += p.reserveUsd * p.priceUsd;
-  }
-  return w > 0 ? s / w : null;
+// Counter-assets with deep, independent markets. A pool's USD reserve figure is only
+// trusted for exit-cost purposes when the token is paired with one of these (or with
+// another tracked gold token). Reserves quoted against thinly traded tokens can be
+// very large on paper and unusable in practice.
+export const TRUSTED_COUNTERS = ['USDC', 'USDT', 'USDG', 'PYUSD', 'USDS', 'USD1', 'FDUSD', 'EURC', 'SOL', 'WSOL'];
+export const MIN_RESERVE_USD = 1000;
+export const MIN_ACTIVE_VOLUME_USD = 500;
+
+export function classifyPools(pools, extraTrusted = []) {
+  const trusted = new Set([...TRUSTED_COUNTERS, ...extraTrusted].map((x) => String(x).toUpperCase()));
+  return pools.map((p) => ({
+    ...p,
+    live: p.reserveUsd >= MIN_RESERVE_USD && Number.isFinite(p.priceUsd) && p.priceUsd > 0,
+    active: (p.volume24hUsd || 0) >= MIN_ACTIVE_VOLUME_USD,
+    trusted: trusted.has(String(p.counterSymbol ?? '').toUpperCase()),
+  }));
+}
+
+// Solana price of one token.
+// Preferred: 24h-volume-weighted price across pools that actually traded, after dropping
+// pools whose price is more than 20% away from the median (stale or broken pools).
+// Fallback when nothing traded: liquidity-weighted price across live pools.
+export function solanaPrice(pools) {
+  const cls = pools[0] && 'live' in pools[0] ? pools : classifyPools(pools);
+  const live = cls.filter((p) => p.live);
+  if (!live.length) return { price: null, basis: 'none' };
+  const act = live.filter((p) => p.active);
+  const pick = act.length ? act : live;
+  const med = median(pick.map((p) => p.priceUsd));
+  const sane = pick.filter((p) => Math.abs(p.priceUsd / med - 1) <= 0.2);
+  const wKey = act.length ? 'volume24hUsd' : 'reserveUsd';
+  let w = 0, sum = 0;
+  for (const p of sane) { w += p[wKey]; sum += p[wKey] * p.priceUsd; }
+  return w > 0
+    ? { price: sum / w, basis: act.length ? 'volume-weighted, active pools' : 'liquidity-weighted, no recent trades' }
+    : { price: med, basis: 'median' };
+}
+
+// Pool used for price history: the most traded live pool, else the deepest trusted one.
+export function pickHistoryPool(pools) {
+  const cls = classifyPools(pools).filter((p) => p.live);
+  if (!cls.length) return null;
+  const byVol = [...cls].sort((x, y) => (y.volume24hUsd || 0) - (x.volume24hUsd || 0));
+  if (byVol[0].active) return byVol[0];
+  const trusted = cls.filter((p) => p.trusted).sort((x, y) => y.reserveUsd - x.reserveUsd);
+  return trusted[0] ?? [...cls].sort((x, y) => y.reserveUsd - x.reserveUsd)[0];
 }
 
 export function premiumPct(pricePerGram, benchPerGram) {
@@ -54,7 +90,7 @@ export function exitImpactPct(sizeUsd, reserveUsd) {
   return (sizeUsd / (side + sizeUsd)) * 100;
 }
 
-export function reading({ premium, impact10k, unitVerified }) {
+export function reading({ premium, impact10k, unitVerified, tradableShare }) {
   const notes = [];
   let price = 'unknown';
   if (premium !== null && unitVerified) {
@@ -77,7 +113,10 @@ export function reading({ premium, impact10k, unitVerified }) {
         : `Selling $10,000 is estimated to move the price by about ${impact10k.toFixed(1)}%.`
     );
   } else {
-    notes.push('No Solana pool with meaningful liquidity was found.');
+    notes.push('No Solana pool paired with a major asset was found, so no exit cost is estimated.');
+  }
+  if (tradableShare !== null && tradableShare !== undefined && tradableShare < 0.5) {
+    notes.push(`Only ${(tradableShare * 100).toFixed(0)}% of the reported pool reserves sit against major assets; the rest is paired with thinly traded tokens.`);
   }
   return { price, exit, text: notes.join(' ') };
 }
@@ -110,15 +149,18 @@ export function buildSnapshot(raw, units, opts = {}) {
     .map((t) => {
       const unit = units[t.id] ?? {};
       const m = raw.markets.find((x) => x.id === t.id);
-      const pools = (raw.poolsByToken[t.id] ?? []).sort((a, b) => b.reserveUsd - a.reserveUsd);
-      const live = pools.filter((p) => p.reserveUsd >= 1000);
-      const price = solanaPrice(pools);
+      const goldSymbols = (raw.rwa.tokens ?? []).map((x) => x.symbol);
+      const pools = classifyPools(raw.poolsByToken[t.id] ?? [], goldSymbols).sort((a, b) => b.reserveUsd - a.reserveUsd);
+      const live = pools.filter((p) => p.live);
+      const tradable = live.filter((p) => p.trusted);
+      const { price, basis: priceBasis } = solanaPrice(pools);
       const grams = unit.grams ?? null;
       const perGram = price && grams ? price / grams : null;
       const premium = premiumPct(perGram, benchG);
-      const totalReserve = live.reduce((s, p) => s + p.reserveUsd, 0);
+      const reportedReserve = live.reduce((s, p) => s + p.reserveUsd, 0);
+      const totalReserve = tradable.reduce((s, p) => s + p.reserveUsd, 0);
       const vol24 = live.reduce((s, p) => s + (p.volume24hUsd || 0), 0);
-      const best = live[0] ?? null;
+      const best = tradable[0] ?? null;
       const exit = Object.fromEntries(
         sizes.map((s) => [s, best ? exitImpactPct(s, best.reserveUsd) : null])
       );
@@ -144,14 +186,21 @@ export function buildSnapshot(raw, units, opts = {}) {
         globalMarketCapUsd: m?.market_cap ?? null,
         solana: {
           priceUsd: price,
+          priceBasis,
           pricePerGramUsd: perGram,
           premiumPct: premium,
           impliedGrams: impliedGrams(price, benchG),
           liquidityUsd: totalReserve,
+          reportedLiquidityUsd: reportedReserve,
           volume24hUsd: vol24,
           turnover24h: totalReserve > 0 ? vol24 / totalReserve : null,
           poolCount: live.length,
           bestPool: best && { address: best.address, name: best.name, dex: best.dex, reserveUsd: best.reserveUsd },
+          pools: live.slice(0, 8).map((p) => ({
+            address: p.address, name: p.name, dex: p.dex, counter: p.counterSymbol,
+            priceUsd: p.priceUsd, reserveUsd: p.reserveUsd, volume24hUsd: p.volume24hUsd,
+            active: p.active, trusted: p.trusted,
+          })),
           exitImpactPct: exit,
         },
         historyKind: ozPerToken ? 'premiumPct' : 'impliedGrams',
@@ -160,6 +209,7 @@ export function buildSnapshot(raw, units, opts = {}) {
           premium,
           impact10k: exit[10000] ?? null,
           unitVerified: Boolean(unit.verified && grams),
+          tradableShare: reportedReserve > 0 ? totalReserve / reportedReserve : null,
         }),
       };
     })

@@ -27,15 +27,16 @@ export function mockRaw(now = Date.UTC(2026, 11, 5, 12, 0, 0)) {
     ],
     poolsByToken: {
       'pax-gold': [
-        { address: 'POOLa', name: 'PAXG / USDC', dex: 'sample-dex', priceUsd: 4455, reserveUsd: 6_000_000, volume24hUsd: 1_500_000 },
-        { address: 'POOLb', name: 'PAXG / SOL', dex: 'sample-dex', priceUsd: 4461, reserveUsd: 1_000_000, volume24hUsd: 300_000 },
-        { address: 'POOLdust', name: 'PAXG / X', dex: 'sample-dex', priceUsd: 9999, reserveUsd: 50, volume24hUsd: 0 },
+        { address: 'POOLa', name: 'PAXG / USDC', dex: 'sample-dex', counterSymbol: 'USDC', priceUsd: 4455, reserveUsd: 6_000_000, volume24hUsd: 1_500_000 },
+        { address: 'POOLb', name: 'PAXG / SOL', dex: 'sample-dex', counterSymbol: 'SOL', priceUsd: 4461, reserveUsd: 1_000_000, volume24hUsd: 300_000 },
+        { address: 'POOLdust', name: 'PAXG / X', dex: 'sample-dex', counterSymbol: 'X', priceUsd: 9999, reserveUsd: 50, volume24hUsd: 0 },
       ],
       'sample-gram-gold': [
-        { address: 'POOLc', name: 'SGG / USDC', dex: 'sample-dex', priceUsd: 143.9, reserveUsd: 400_000, volume24hUsd: 90_000 },
+        { address: 'POOLc', name: 'SGG / USDC', dex: 'sample-dex', counterSymbol: 'USDC', priceUsd: 143.9, reserveUsd: 400_000, volume24hUsd: 90_000 },
       ],
       'sample-thin-gold': [
-        { address: 'POOLd', name: 'STG / USDC', dex: 'sample-dex', priceUsd: 4330, reserveUsd: 60_000, volume24hUsd: 4_000 },
+        { address: 'POOLe', name: 'STG / OBSCURE', dex: 'sample-dex', counterSymbol: 'OBSCURE', priceUsd: 4600, reserveUsd: 9_000_000, volume24hUsd: 0 },
+        { address: 'POOLd', name: 'STG / USDC', dex: 'sample-dex', counterSymbol: 'USDC', priceUsd: 4330, reserveUsd: 60_000, volume24hUsd: 4_000 },
       ],
     },
     ohlcvByToken: {

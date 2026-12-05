@@ -3,7 +3,7 @@
 // It is never written to disk, logged, or sent anywhere except pro-api.coingecko.com.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { buildSnapshot } from './lib/metrics.mjs';
+import { buildSnapshot, pickHistoryPool } from './lib/metrics.mjs';
 
 const BASE = 'https://pro-api.coingecko.com/api/v3';
 const KEY = process.env.COINGECKO_API_KEY;
@@ -64,17 +64,23 @@ for (const t of solTokens) {
   const addr = t.platforms.solana;
   const res = await safe(
     `pools ${t.id}`,
-    () => cg(`/onchain/networks/solana/tokens/${addr}/pools`, { include: 'dex', sort: 'h24_volume_usd_liquidity_desc' }),
+    () => cg(`/onchain/networks/solana/tokens/${addr}/pools`, { include: 'base_token,quote_token,dex', sort: 'h24_volume_usd_liquidity_desc' }),
     { data: [] }
+  );
+  const symbols = Object.fromEntries(
+    (res.included ?? []).filter((x) => x.type === 'token').map((x) => [x.id, x.attributes?.symbol ?? null])
   );
   poolsByToken[t.id] = (res.data ?? []).map((p) => {
     const a = p.attributes ?? {};
-    const baseIsToken = (p.relationships?.base_token?.data?.id ?? '').endsWith(addr);
+    const baseId = p.relationships?.base_token?.data?.id ?? '';
+    const quoteId = p.relationships?.quote_token?.data?.id ?? '';
+    const baseIsToken = baseId.endsWith(addr);
     const price = Number(a.token_price_usd ?? (baseIsToken ? a.base_token_price_usd : a.quote_token_price_usd));
     return {
       address: a.address,
       name: a.name,
       dex: p.relationships?.dex?.data?.id ?? null,
+      counterSymbol: symbols[baseIsToken ? quoteId : baseId] ?? null,
       priceUsd: price,
       reserveUsd: Number(a.reserve_in_usd) || 0,
       volume24hUsd: Number(a.volume_usd?.h24) || 0,
@@ -82,8 +88,8 @@ for (const t of solTokens) {
   });
 
   // 4. Seven days of hourly prices from the deepest pool, priced for this token in USD.
-  const best = [...poolsByToken[t.id]].sort((x, y) => y.reserveUsd - x.reserveUsd)[0];
-  if (best && best.reserveUsd >= 1000) {
+  const best = pickHistoryPool(poolsByToken[t.id]);
+  if (best) {
     const o = await safe(
       `ohlcv ${t.id}`,
       () => cg(`/onchain/networks/solana/pools/${best.address}/ohlcv/hour`, { aggregate: 1, limit: 168, currency: 'usd', token: addr }),
