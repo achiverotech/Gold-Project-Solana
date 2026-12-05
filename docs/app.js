@@ -110,7 +110,7 @@
       var td;
       if (obs && obs.medianPct !== null && obs.medianPct !== undefined) {
         var c = Math.max(0, obs.medianPct);
-        td = el('td', 'num ' + impactClass(c), '−' + c.toFixed(2) + '%');
+        td = el('td', 'num ' + impactClass(c), c < 0.1 ? 'under 0.1%' : '−' + c.toFixed(2) + '%');
         td.appendChild(el('span', 'sub', 'seen in ' + obs.n + ' sales'));
       } else if (est !== null && est !== undefined) {
         td = el('td', 'num muted', '~−' + est.toFixed(est < 1 ? 2 : 1) + '%');
@@ -138,7 +138,7 @@
     var ob = t.solana.observedExit;
     if (ob && ob.trades) {
       var bits = [ob.trades + ' trades checked over ' + (ob.windowHours < 48 ? ob.windowHours.toFixed(0) + ' hours' : (ob.windowHours / 24).toFixed(1) + ' days')];
-      if (ob.medianTradeUsd) bits.push('typical trade ' + compact(ob.medianTradeUsd));
+      if (ob.medianTradeUsd !== null && ob.medianTradeUsd !== undefined) bits.push('typical trade ' + (ob.medianTradeUsd < 1 ? 'under $1' : compact(ob.medianTradeUsd)));
       if (ob.typicalSmallTradeCostPct !== null) bits.push('small trades cost about ' + Math.max(0, ob.typicalSmallTradeCostPct).toFixed(2) + '%');
       if (ob.largestSell) bits.push('largest sale measured ' + compact(ob.largestSell.usd) + ' at ' + (ob.largestSell.costPct >= 0 ? '−' : '+') + Math.abs(ob.largestSell.costPct).toFixed(2) + '%');
       c.appendChild(el('p', 'obs', bits.join(' · ')));

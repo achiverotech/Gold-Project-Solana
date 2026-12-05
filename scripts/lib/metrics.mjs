@@ -225,7 +225,7 @@ export function reading({ premium, impact10k, observed10k, unitVerified, tradabl
   if (observed10k && observed10k.medianPct !== null) {
     const c = Math.max(0, observed10k.medianPct);
     exit = level(c);
-    notes.push(`Real sales of around $10,000 in the past week cost about ${c.toFixed(2)}% against the recent pool price (${observed10k.n} sales).`);
+    notes.push(`Real sales of around $10,000 in the past week cost ${c < 0.1 ? 'under 0.1%' : 'about ' + c.toFixed(2) + '%'} against the recent pool price (${observed10k.n} sales).`);
   } else if (impact10k !== null) {
     exit = level(impact10k);
     notes.push(`Fewer than five sales near $10,000 were seen in the past week, so the exit cost is only a rough estimate from pool reserves: about ${impact10k.toFixed(1)}%.`);
