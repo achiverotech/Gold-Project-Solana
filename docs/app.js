@@ -91,12 +91,12 @@
     c0.appendChild(el('span', 'sym', t.symbol));
     c0.appendChild(el('span', 'sub', t.name + (t.issuer ? ' · ' + t.issuer : '')));
     tr.appendChild(c0);
-    var c1 = document.createElement('td');
-    c1.appendChild(document.createTextNode(unitText(t)));
-    if (!t.unit.verified) c1.appendChild(el('span', 'tag', 'unverified'));
-    tr.appendChild(c1);
-    tr.appendChild(el('td', 'num', usd(t.solana.priceUsd, 2)));
-    tr.appendChild(el('td', 'num', usd(t.solana.pricePerGramUsd, 2)));
+    var u = el('span', 'sub', unitText(t) + ' per token');
+    if (!t.unit.verified) u.appendChild(el('span', 'tag', 'unverified'));
+    c0.appendChild(u);
+    var px = el('td', 'num', usd(t.solana.priceUsd, 2));
+    if (t.solana.pricePerGramUsd) px.appendChild(el('span', 'sub', usd(t.solana.pricePerGramUsd, 2) + ' per gram'));
+    tr.appendChild(px);
     tr.appendChild(el('td', 'num ' + premiumClass(t.solana.premiumPct), pct(t.solana.premiumPct, 2)));
     var liq = el('td', 'num', compact(t.solana.liquidityUsd));
     if (t.solana.reportedLiquidityUsd > t.solana.liquidityUsd * 1.5 + 1000) {
@@ -110,11 +110,11 @@
       var td;
       if (obs && obs.medianPct !== null && obs.medianPct !== undefined) {
         var c = Math.max(0, obs.medianPct);
-        td = el('td', 'num ' + impactClass(c), c < 0.1 ? 'under 0.1%' : '−' + c.toFixed(2) + '%');
-        td.appendChild(el('span', 'sub', 'seen in ' + obs.n + ' sales'));
+        td = el('td', 'num ' + impactClass(c), c < 0.1 ? 'under 0.1%' : c.toFixed(2) + '%');
+        td.appendChild(el('span', 'sub', obs.n + ' real sales'));
       } else if (est !== null && est !== undefined) {
-        td = el('td', 'num muted', '~−' + est.toFixed(est < 1 ? 2 : 1) + '%');
-        td.appendChild(el('span', 'sub', obs && obs.n ? 'rough estimate, only ' + obs.n + ' sales' : 'rough estimate, no such sales'));
+        td = el('td', 'num muted', '≈ ' + est.toFixed(est < 1 ? 2 : 1) + '%');
+        td.appendChild(el('span', 'sub', obs && obs.n ? 'estimate · ' + obs.n + ' sales' : 'estimate · no sales'));
       } else {
         td = el('td', 'num', '–');
       }
@@ -140,7 +140,7 @@
       var bits = [ob.trades + ' trades checked over ' + (ob.windowHours < 48 ? ob.windowHours.toFixed(0) + ' hours' : (ob.windowHours / 24).toFixed(1) + ' days')];
       if (ob.medianTradeUsd !== null && ob.medianTradeUsd !== undefined) bits.push('typical trade ' + (ob.medianTradeUsd < 1 ? 'under $1' : compact(ob.medianTradeUsd)));
       if (ob.typicalSmallTradeCostPct !== null) bits.push('small trades cost about ' + Math.max(0, ob.typicalSmallTradeCostPct).toFixed(2) + '%');
-      if (ob.largestSell) bits.push('largest sale measured ' + compact(ob.largestSell.usd) + ' at ' + (ob.largestSell.costPct >= 0 ? '−' : '+') + Math.abs(ob.largestSell.costPct).toFixed(2) + '%');
+      if (ob.largestSell) bits.push('largest sale measured ' + compact(ob.largestSell.usd) + ' at ' + 'a cost of ' + Math.max(0, ob.largestSell.costPct).toFixed(2) + '%');
       c.appendChild(el('p', 'obs', bits.join(' · ')));
     }
     c.appendChild(sparkline(t.history, t.historyKind));
@@ -189,7 +189,7 @@
       if (!s.tokens.length) {
         var tr = document.createElement('tr');
         var td = el('td', null, 'No gold tokens with a Solana address were returned.');
-        td.colSpan = 10; tr.appendChild(td); tbody.appendChild(tr);
+        td.colSpan = 8; tr.appendChild(td); tbody.appendChild(tr);
       }
       s.tokens.forEach(function (t) { tbody.appendChild(row(t)); cards.appendChild(card(t)); });
     })
