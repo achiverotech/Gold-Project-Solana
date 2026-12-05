@@ -1,0 +1,71 @@
+// Run with: node scripts/test.mjs          (unit tests only)
+//           node scripts/test.mjs --sample (also writes the labelled sample page data)
+import assert from 'node:assert/strict';
+import { writeFile, mkdir } from 'node:fs/promises';
+import {
+  TROY_OZ_G, median, solanaPrice, premiumPct, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
+} from './lib/metrics.mjs';
+import { mockRaw, mockUnits } from './mock.mjs';
+
+const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
+
+// median
+assert.equal(median([3, 1, 2]), 2);
+assert.equal(median([4, 2]), 3);
+assert.equal(median([NaN]), null);
+
+// liquidity-weighted price ignores dust pools
+near(solanaPrice([
+  { priceUsd: 100, reserveUsd: 3000 },
+  { priceUsd: 200, reserveUsd: 1000 },
+  { priceUsd: 9999, reserveUsd: 10 },
+]), 125);
+assert.equal(solanaPrice([{ priceUsd: 100, reserveUsd: 10 }]), null);
+
+// premium
+near(premiumPct(101, 100), 1, 1e-9);
+near(premiumPct(98, 100), -2, 1e-9);
+assert.equal(premiumPct(NaN, 100), null);
+
+// implied grams: a token at one ounce's price implies one troy ounce
+near(impliedGrams(4450, 4450 / TROY_OZ_G), TROY_OZ_G, 1e-9);
+
+// exit impact: selling an amount equal to one side of the pool moves price 50%
+near(exitImpactPct(500, 1000), 50);
+near(exitImpactPct(10_000, 6_000_000), (10_000 / 3_010_000) * 100);
+assert.equal(exitImpactPct(1000, 0), null);
+
+// ratio series aligns to the nearest benchmark hour and drops far-away points
+const rs = ratioSeries([[3600, 50], [7200, 55], [999999, 1]], [[3600e3, 100], [7200e3, 110]]);
+assert.deepEqual(rs, [[3600, 0.5], [7200, 0.5]]);
+
+// full snapshot on mock inputs
+const snap = buildSnapshot(mockRaw(), mockUnits, { sample: true });
+assert.equal(snap.sample, true);
+near(snap.benchmark.usdPerTroyOz, 4450, 1e-6); // median of 4452 and 4448
+assert.equal(snap.tokens.length, 3); // tether-gold has no Solana address in the mock
+const paxg = snap.tokens.find((t) => t.id === 'pax-gold');
+near(paxg.solana.priceUsd, (4455 * 6e6 + 4461 * 1e6) / 7e6, 1e-6);
+near(paxg.solana.premiumPct, (paxg.solana.priceUsd / 4450 - 1) * 100, 1e-6);
+assert.equal(paxg.solana.poolCount, 2);
+assert.equal(paxg.reading.price, 'fair');
+assert.equal(paxg.reading.exit, 'easy');
+const gram = snap.tokens.find((t) => t.id === 'sample-gram-gold');
+near(gram.solana.pricePerGramUsd, 143.9, 1e-9);
+near(gram.solana.premiumPct, (143.9 / (4450 / TROY_OZ_G) - 1) * 100, 1e-6);
+const thin = snap.tokens.find((t) => t.id === 'sample-thin-gold');
+assert.equal(thin.unit.verified, false);
+assert.equal(thin.solana.premiumPct, null);
+assert.equal(thin.historyKind, 'impliedGrams');
+assert.equal(thin.reading.exit, 'hard'); // 10k into a 60k pool
+assert.ok(paxg.history.length > 100);
+
+console.log('All tests passed.');
+
+if (process.argv.includes('--sample')) {
+  const dir = new URL('../docs/data/', import.meta.url);
+  await mkdir(dir, { recursive: true });
+  await writeFile(new URL('latest.json', dir), JSON.stringify(snap, null, 1));
+  await writeFile(new URL('history.json', dir), JSON.stringify([{ sample: true, t: snap.generatedAt }]));
+  console.log('Wrote labelled sample data to docs/data/.');
+}
