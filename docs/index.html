@@ -27,7 +27,7 @@
 
   <section>
     <h2>Token by token</h2>
-    <p class="hint">Sorted by liquidity on Solana. "Premium" is the token's Solana price per gram against the benchmark. "Exit cost" is the estimated price move from selling that amount into the deepest pool.</p>
+    <p class="hint">Sorted by liquidity on Solana. "Premium" is the token's Solana price per gram against the benchmark. "Exit cost" is a cautious estimate of the price move from selling that amount into the token's pools against dollars or SOL.</p>
     <div class="tablewrap">
       <table id="table">
         <thead>
@@ -62,11 +62,11 @@
       <dt>Like-for-like pricing</dt>
       <dd>Tokens represent different amounts of gold: an ounce, a gram, or a share of a fund. Each Solana price is divided by the token's gold content so all are compared in US dollars per gram. Where the gold content has not been verified from the issuer, no premium is shown; the page shows the gold content the price implies instead.</dd>
       <dt>Solana price</dt>
-      <dd>Volume-weighted average across the token's Solana pools that traded in the last 24 hours, ignoring pools with under $1,000 in reserves and pools priced more than 20% from the median. If nothing traded, a liquidity-weighted average is used instead.</dd>
+      <dd>Volume-weighted average across the token's pools against dollars or SOL that traded in the last 24 hours, ignoring pools with under $1,000 in reserves and pools priced more than 20% from the median. Gold-to-gold pools are used only when no such pool traded.</dd>
       <dt>Tradable liquidity</dt>
-      <dd>Only reserves in pools paired with a major asset (USDC, USDT, SOL and similar, or another gold token) are counted. A pool paired with a thinly traded token can report large reserves that cannot actually absorb a sale, so those are shown but not counted.</dd>
+      <dd>Only reserves in pools against dollar tokens or SOL are counted, because selling into those is an exit. A pool against another gold token is a swap, not an exit, and a pool against a thinly traded token can report large reserves that cannot absorb a sale. Those are listed on each card but not counted.</dd>
       <dt>Exit cost</dt>
-      <dd>Estimated with the constant-product formula on the deepest pool paired with a major asset, assuming half the reserves sit on each side. Concentrated-liquidity pools usually do better than this near the current price, and routing across several pools can too, so treat it as a cautious estimate, not a quote.</dd>
+      <dd>Estimated with the constant-product formula on the combined tradable reserves, assuming half sits on each side. Many of these pools concentrate their liquidity near the current price and will do better than this for small sales, so read it as a cautious upper estimate for comparing tokens, not as a quote.</dd>
     </dl>
     <p class="hint">This page is information, not financial advice. It does not connect to a wallet and cannot trade.</p>
   </section>

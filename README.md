@@ -20,7 +20,7 @@ All data comes from the CoinGecko API. A scheduled job calls it hourly and write
 | `/rwas/gold?tokens=true` | Every tokenized form of gold, its issuer, and its contract address per chain. Tokens with a Solana address are kept. |
 | `/coins/markets` | Global price and market cap per gold token. PAX Gold and Tether Gold form the benchmark. |
 | `/onchain/networks/solana/tokens/{address}/pools` | Each token's Solana DEX pools: price, reserves, 24h volume, DEX. |
-| `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | Seven days of hourly prices from the deepest pool. |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | Seven days of hourly prices from the most traded pool against dollars or SOL. |
 | `/coins/pax-gold/market_chart` | Seven days of hourly benchmark prices. |
 
 ## How Solana is used
@@ -31,9 +31,9 @@ The product is built on Solana onchain data. For each gold token's Solana mint a
 
 - **Benchmark:** median global price of PAX Gold and Tether Gold, each one fine troy ounce (31.1034768 g). It is a proxy for spot gold.
 - **Like-for-like price:** Solana price ÷ grams of fine gold per token. Gold content per token is kept in `tokens.config.json` with a source link. Tokens whose gold content is not yet verified show no premium; the page shows the gold content their price implies instead.
-- **Solana price:** volume-weighted average across pools that traded in the last 24 hours (at least $1,000 in reserves, within 20% of the median). Liquidity-weighted if nothing traded.
-- **Tradable liquidity:** only reserves in pools paired with a major asset (USDC, USDT, SOL and similar, or another gold token) are counted. Reserves quoted against thinly traded tokens are shown but excluded.
-- **Exit cost:** constant-product estimate on the deepest pool paired with a major asset, `size / (reserve / 2 + size)`. Concentrated-liquidity pools usually do better near the current price, so this is a cautious estimate, not a quote.
+- **Solana price:** volume-weighted average across pools against dollar tokens or SOL that traded in the last 24 hours (at least $1,000 in reserves, within 20% of the median). Gold-to-gold pools are used only when no such pool traded.
+- **Tradable liquidity:** only reserves in pools against dollar tokens or SOL. A gold-to-gold pool is a swap, not an exit, and a pool against a thinly traded token can report reserves that cannot absorb a sale; both are listed but not counted.
+- **Exit cost:** constant-product estimate on the combined tradable reserves, `size / (reserves / 2 + size)`. Concentrated-liquidity pools usually do better near the current price, so this is a cautious upper estimate for comparing tokens, not a quote.
 
 Limits: the benchmark can itself drift from the bullion price; reserve figures are in USD and assume a balanced pool; routing across several pools is not modelled.
 

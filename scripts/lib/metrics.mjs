@@ -21,52 +21,69 @@ export function benchmarkPerGram(markets, units, benchmarkIds) {
   return median(perGram);
 }
 
-// Counter-assets with deep, independent markets. A pool's USD reserve figure is only
-// trusted for exit-cost purposes when the token is paired with one of these (or with
-// another tracked gold token). Reserves quoted against thinly traded tokens can be
-// very large on paper and unusable in practice.
-export const TRUSTED_COUNTERS = ['USDC', 'USDT', 'USDG', 'PYUSD', 'USDS', 'USD1', 'FDUSD', 'EURC', 'SOL', 'WSOL'];
+// "Cash" counter-assets: dollars-like tokens and SOL. Selling a gold token into one of
+// these pools is an exit. A pool against another gold token is a swap between gold
+// tokens, not an exit, and a pool against any other token can report large reserves
+// that cannot absorb a sale. Only cash pools count toward tradable liquidity.
+export const CASH_COUNTERS = ['USDC', 'USDT', 'USDG', 'PYUSD', 'USDS', 'USD1', 'FDUSD', 'EURC', 'SOL', 'WSOL'];
+export const EXTRA_GOLD = ['GLDX']; // tokenized gold fund shares that are not in the gold token list
 export const MIN_RESERVE_USD = 1000;
 export const MIN_ACTIVE_VOLUME_USD = 500;
 
-export function classifyPools(pools, extraTrusted = []) {
-  const trusted = new Set([...TRUSTED_COUNTERS, ...extraTrusted].map((x) => String(x).toUpperCase()));
-  return pools.map((p) => ({
-    ...p,
-    live: p.reserveUsd >= MIN_RESERVE_USD && Number.isFinite(p.priceUsd) && p.priceUsd > 0,
-    active: (p.volume24hUsd || 0) >= MIN_ACTIVE_VOLUME_USD,
-    trusted: trusted.has(String(p.counterSymbol ?? '').toUpperCase()),
-  }));
+export function classifyPools(pools, goldSymbols = []) {
+  const cash = new Set(CASH_COUNTERS);
+  const gold = new Set([...goldSymbols, ...EXTRA_GOLD].map((x) => String(x).toUpperCase()));
+  return pools.map((p) => {
+    const c = String(p.counterSymbol ?? '').toUpperCase();
+    const kind = cash.has(c) ? 'cash' : gold.has(c) ? 'gold' : 'other';
+    return {
+      ...p,
+      kind,
+      live: p.reserveUsd >= MIN_RESERVE_USD && Number.isFinite(p.priceUsd) && p.priceUsd > 0,
+      active: (p.volume24hUsd || 0) >= MIN_ACTIVE_VOLUME_USD,
+      trusted: kind === 'cash',
+    };
+  });
 }
 
-// Solana price of one token.
-// Preferred: 24h-volume-weighted price across pools that actually traded, after dropping
-// pools whose price is more than 20% away from the median (stale or broken pools).
-// Fallback when nothing traded: liquidity-weighted price across live pools.
+// Solana price of one token, in order of preference:
+//  1. volume-weighted across cash pools that traded in the last 24h
+//  2. volume-weighted across any pools that traded
+//  3. liquidity-weighted across live pools
+// Pools priced more than 20% from the median of the chosen set are dropped as stale.
+// Prices in gold-to-gold pools depend on the other token's own USD valuation, so they
+// are only used when no cash pool traded.
 export function solanaPrice(pools) {
   const cls = pools[0] && 'live' in pools[0] ? pools : classifyPools(pools);
   const live = cls.filter((p) => p.live);
   if (!live.length) return { price: null, basis: 'none' };
   const act = live.filter((p) => p.active);
-  const pick = act.length ? act : live;
+  const actCash = act.filter((p) => p.kind === 'cash');
+  const pick = actCash.length ? actCash : act.length ? act : live;
+  const basis = actCash.length
+    ? 'volume-weighted, cash pools that traded'
+    : act.length ? 'volume-weighted, pools that traded' : 'liquidity-weighted, no recent trades';
   const med = median(pick.map((p) => p.priceUsd));
   const sane = pick.filter((p) => Math.abs(p.priceUsd / med - 1) <= 0.2);
   const wKey = act.length ? 'volume24hUsd' : 'reserveUsd';
   let w = 0, sum = 0;
   for (const p of sane) { w += p[wKey]; sum += p[wKey] * p.priceUsd; }
-  return w > 0
-    ? { price: sum / w, basis: act.length ? 'volume-weighted, active pools' : 'liquidity-weighted, no recent trades' }
-    : { price: med, basis: 'median' };
+  return w > 0 ? { price: sum / w, basis } : { price: med, basis: 'median' };
 }
 
-// Pool used for price history: the most traded live pool, else the deepest trusted one.
-export function pickHistoryPool(pools) {
-  const cls = classifyPools(pools).filter((p) => p.live);
+// Pool used for price history: the most traded cash pool, else the most traded pool,
+// else the deepest cash pool, else the deepest pool.
+export function pickHistoryPool(pools, goldSymbols = []) {
+  const cls = classifyPools(pools, goldSymbols).filter((p) => p.live);
   if (!cls.length) return null;
-  const byVol = [...cls].sort((x, y) => (y.volume24hUsd || 0) - (x.volume24hUsd || 0));
-  if (byVol[0].active) return byVol[0];
-  const trusted = cls.filter((p) => p.trusted).sort((x, y) => y.reserveUsd - x.reserveUsd);
-  return trusted[0] ?? [...cls].sort((x, y) => y.reserveUsd - x.reserveUsd)[0];
+  const byVol = (xs) => [...xs].sort((x, y) => (y.volume24hUsd || 0) - (x.volume24hUsd || 0));
+  const byRes = (xs) => [...xs].sort((x, y) => y.reserveUsd - x.reserveUsd);
+  const cash = cls.filter((p) => p.kind === 'cash');
+  const activeCash = byVol(cash.filter((p) => p.active));
+  if (activeCash.length) return activeCash[0];
+  const active = byVol(cls.filter((p) => p.active));
+  if (active.length) return active[0];
+  return byRes(cash)[0] ?? byRes(cls)[0];
 }
 
 export function premiumPct(pricePerGram, benchPerGram) {
@@ -80,8 +97,8 @@ export function impliedGrams(priceUsd, benchPerGram) {
   return priceUsd / benchPerGram;
 }
 
-// Estimated price impact (%) of selling `sizeUsd` of the token into one pool,
-// using the constant-product formula with half the reserve on each side.
+// Estimated price impact (%) of selling `sizeUsd` of the token, treating the combined
+// cash-pool reserves as one constant-product pool with half the reserve on each side.
 // For concentrated-liquidity pools this is an approximation and usually an overestimate
 // near the current price.
 export function exitImpactPct(sizeUsd, reserveUsd) {
@@ -113,10 +130,10 @@ export function reading({ premium, impact10k, unitVerified, tradableShare }) {
         : `Selling $10,000 is estimated to move the price by about ${impact10k.toFixed(1)}%.`
     );
   } else {
-    notes.push('No Solana pool paired with a major asset was found, so no exit cost is estimated.');
+    notes.push('No Solana pool against dollars or SOL was found, so no exit cost is estimated.');
   }
   if (tradableShare !== null && tradableShare !== undefined && tradableShare < 0.5) {
-    notes.push(`Only ${(tradableShare * 100).toFixed(0)}% of the reported pool reserves sit against major assets; the rest is paired with thinly traded tokens.`);
+    notes.push(`Only ${(tradableShare * 100).toFixed(0)}% of the reported pool reserves sit against dollars or SOL; the rest is paired with other gold tokens or thinly traded tokens.`);
   }
   return { price, exit, text: notes.join(' ') };
 }
@@ -162,7 +179,7 @@ export function buildSnapshot(raw, units, opts = {}) {
       const vol24 = live.reduce((s, p) => s + (p.volume24hUsd || 0), 0);
       const best = tradable[0] ?? null;
       const exit = Object.fromEntries(
-        sizes.map((s) => [s, best ? exitImpactPct(s, best.reserveUsd) : null])
+        sizes.map((s) => [s, totalReserve > 0 ? exitImpactPct(s, totalReserve) : null])
       );
       const ratios = ratioSeries(raw.ohlcvByToken[t.id] ?? [], raw.benchChart ?? []);
       const ozPerToken = grams ? grams / TROY_OZ_G : null;
@@ -199,7 +216,7 @@ export function buildSnapshot(raw, units, opts = {}) {
           pools: live.slice(0, 8).map((p) => ({
             address: p.address, name: p.name, dex: p.dex, counter: p.counterSymbol,
             priceUsd: p.priceUsd, reserveUsd: p.reserveUsd, volume24hUsd: p.volume24hUsd,
-            active: p.active, trusted: p.trusted,
+            active: p.active, kind: p.kind,
           })),
           exitImpactPct: exit,
         },

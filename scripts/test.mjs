@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { writeFile, mkdir } from 'node:fs/promises';
 import {
-  TROY_OZ_G, median, solanaPrice, pickHistoryPool, premiumPct, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
+  TROY_OZ_G, median, solanaPrice, pickHistoryPool, classifyPools, premiumPct, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
 } from './lib/metrics.mjs';
 import { mockRaw, mockUnits } from './mock.mjs';
 
@@ -60,7 +60,8 @@ assert.equal(snap.sample, true);
 near(snap.benchmark.usdPerTroyOz, 4450, 1e-6); // median of 4452 and 4448
 assert.equal(snap.tokens.length, 3); // tether-gold has no Solana address in the mock
 const paxg = snap.tokens.find((t) => t.id === 'pax-gold');
-near(paxg.solana.priceUsd, (4455 * 1.5e6 + 4461 * 3e5) / 1.8e6, 1e-6); // volume-weighted
+near(paxg.solana.priceUsd, (4455 * 1.5e6 + 4461 * 3e5) / 1.8e6, 1e-6); // volume-weighted, both are cash pools
+near(paxg.solana.exitImpactPct[10000], (10000 / (3.5e6 + 10000)) * 100, 1e-9); // combined 7M of cash reserves
 near(paxg.solana.premiumPct, (paxg.solana.priceUsd / 4450 - 1) * 100, 1e-6);
 assert.equal(paxg.solana.poolCount, 2);
 assert.equal(paxg.reading.price, 'fair');
@@ -77,6 +78,12 @@ near(thin.solana.liquidityUsd, 60_000);
 near(thin.solana.reportedLiquidityUsd, 9_060_000);
 near(thin.solana.priceUsd, 4330); // the untraded obscure pool does not set the price
 assert.ok(thin.reading.text.includes('thinly traded'));
+// cash pools set the price even when a gold-to-gold pool trades more
+near(solanaPrice(classifyPools([
+  { priceUsd: 100, reserveUsd: 5e4, volume24hUsd: 1e4, counterSymbol: 'USDC' },
+  { priceUsd: 103, reserveUsd: 5e4, volume24hUsd: 9e4, counterSymbol: 'XAUT0' },
+], ['xaut0'])).price, 100);
+assert.equal(classifyPools([{ counterSymbol: 'GLDx', reserveUsd: 1, priceUsd: 1 }])[0].kind, 'gold');
 assert.ok(paxg.history.length > 100);
 
 console.log('All tests passed.');

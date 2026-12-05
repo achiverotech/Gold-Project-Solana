@@ -88,7 +88,7 @@ for (const t of solTokens) {
   });
 
   // 4. Seven days of hourly prices from the deepest pool, priced for this token in USD.
-  const best = pickHistoryPool(poolsByToken[t.id]);
+  const best = pickHistoryPool(poolsByToken[t.id], allTokens.map((x) => x.symbol));
   if (best) {
     const o = await safe(
       `ohlcv ${t.id}`,
