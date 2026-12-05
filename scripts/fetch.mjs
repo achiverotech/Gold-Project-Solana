@@ -3,7 +3,7 @@
 // It is never written to disk, logged, or sent anywhere except pro-api.coingecko.com.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { buildSnapshot, pickHistoryPool } from './lib/metrics.mjs';
+import { buildSnapshot, pickHistoryPool, classifyPools } from './lib/metrics.mjs';
 
 const BASE = 'https://pro-api.coingecko.com/api/v3';
 const KEY = process.env.COINGECKO_API_KEY;
@@ -60,6 +60,9 @@ const markets = await safe(
 // 3. Solana pools for each gold token.
 const poolsByToken = {};
 const ohlcvByToken = {};
+const tradesByToken = {};
+const TRADE_POOLS = 3; // most traded cash pools per token
+const TRADE_PAGES = 4; // up to 300 trades per page, newest first
 for (const t of solTokens) {
   const addr = t.platforms.solana;
   const res = await safe(
@@ -97,6 +100,40 @@ for (const t of solTokens) {
     );
     ohlcvByToken[t.id] = (o?.data?.attributes?.ohlcv_list ?? []).map((c) => [c[0], c[4]]);
   }
+  // 4b. Real trades from the past 7 days in the most traded cash pools, used to measure
+  // what sellers actually received against the pool's recent price.
+  const goldSyms = allTokens.map((x) => x.symbol);
+  const tradePools = classifyPools(poolsByToken[t.id], goldSyms)
+    .filter((p) => p.live && p.kind === 'cash' && p.active)
+    .sort((x, y) => y.volume24hUsd - x.volume24hUsd)
+    .slice(0, TRADE_POOLS);
+  tradesByToken[t.id] = [];
+  for (const p of tradePools) {
+    const list = [];
+    let cursor = null;
+    for (let page = 0; page < TRADE_PAGES; page++) {
+      const params = { trading_period: '7d', per_page: 300, token: addr };
+      if (cursor) params.cursor = cursor;
+      const r = await safe(`trades ${t.id}`, () => cg(`/onchain/networks/solana/pools/${p.address}/trades`, params), null);
+      if (!r) break;
+      for (const d of r.data ?? []) {
+        const a = d.attributes ?? {};
+        if (a.is_anomalous) continue;
+        list.push({
+          ts: Math.floor(Date.parse(a.block_timestamp) / 1000),
+          fromAddr: a.from_token_address,
+          toAddr: a.to_token_address,
+          fromAmt: Number(a.from_token_amount),
+          toAmt: Number(a.to_token_amount),
+          pFromUsd: Number(a.price_from_in_usd),
+          pToUsd: Number(a.price_to_in_usd),
+        });
+      }
+      cursor = r.meta?.next_cursor ?? null;
+      if (!cursor) break;
+    }
+    tradesByToken[t.id].push(list);
+  }
   await sleep(250);
 }
 
@@ -104,7 +141,7 @@ for (const t of solTokens) {
 const bench = await safe('benchmark chart', () => cg('/coins/pax-gold/market_chart', { vs_currency: 'usd', days: 7 }), { prices: [] });
 
 const snapshot = buildSnapshot(
-  { rwa, markets, poolsByToken, ohlcvByToken, benchChart: bench.prices ?? [], fetchedAt: new Date().toISOString(), errors },
+  { rwa, markets, poolsByToken, ohlcvByToken, tradesByToken, benchChart: bench.prices ?? [], fetchedAt: new Date().toISOString(), errors },
   units
 );
 

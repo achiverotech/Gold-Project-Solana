@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { writeFile, mkdir } from 'node:fs/promises';
 import {
-  TROY_OZ_G, median, solanaPrice, pickHistoryPool, classifyPools, premiumPct, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
+  TROY_OZ_G, median, solanaPrice, pickHistoryPool, classifyPools, premiumPct,
+  normaliseTrades, tradeCosts, observedExit, impliedGrams, exitImpactPct, ratioSeries, buildSnapshot,
 } from './lib/metrics.mjs';
 import { mockRaw, mockUnits } from './mock.mjs';
 
@@ -85,6 +86,34 @@ near(solanaPrice(classifyPools([
 ], ['xaut0'])).price, 100);
 assert.equal(classifyPools([{ counterSymbol: 'GLDx', reserveUsd: 1, priceUsd: 1 }])[0].kind, 'gold');
 assert.ok(paxg.history.length > 100);
+
+// observed exit cost from trades
+{
+  const G = 'GOLDMINT', C = 'USDCMINT';
+  const sell = (ts, gold, price) => ({ ts, fromAddr: G, toAddr: C, fromAmt: gold, toAmt: gold * price, pFromUsd: price, pToUsd: 1 });
+  const buy = (ts, gold, price) => ({ ts, fromAddr: C, toAddr: G, fromAmt: gold * price, toAmt: gold, pFromUsd: 1, pToUsd: price });
+  const n = normaliseTrades([sell(10, 2, 100), buy(20, 1, 101), { ts: 30, fromAddr: 'X', toAddr: 'Y', fromAmt: 1, toAmt: 1, pFromUsd: 1, pToUsd: 1 }], G);
+  assert.equal(n.length, 2);
+  assert.equal(n[0].side, 'sell'); near(n[0].usd, 200); near(n[0].price, 100);
+  assert.equal(n[1].side, 'buy'); near(n[1].usd, 101); near(n[1].price, 101);
+  // three small trades at 100 set the recent price; a sale at 99 then costs 1%
+  const c = tradeCosts(normaliseTrades([sell(0, 1, 100), buy(60, 1, 100), sell(120, 1, 100), sell(180, 100, 99)], G));
+  assert.equal(c.length, 1); near(c[0].costPct, 1, 1e-9); near(c[0].usd, 9900);
+  // a trade more than an hour after the earlier ones has no reference and is skipped
+  assert.equal(tradeCosts(normaliseTrades([sell(0, 1, 100), sell(1, 1, 100), sell(2, 1, 100), sell(9000, 1, 90)], G)).length, 0);
+  // five ~10k sales each 0.4% below the recent price -> median 0.4% in the 10k bucket only
+  const raw = [];
+  let ts = 0;
+  for (let k = 0; k < 5; k++) {
+    raw.push(buy(ts += 60, 0.1, 100), sell(ts += 60, 0.1, 100), buy(ts += 60, 0.1, 100));
+    raw.push(sell(ts += 60, 100, 99.6));
+  }
+  const o = observedExit([raw], G);
+  assert.equal(o.bySize[10000].n, 5); near(o.bySize[10000].medianPct, 0.4, 1e-9);
+  assert.equal(o.bySize[100000].medianPct, null);
+  near(o.largestSell.usd, 9960);
+  assert.equal(observedExit([], G).trades, 0);
+}
 
 console.log('All tests passed.');
 

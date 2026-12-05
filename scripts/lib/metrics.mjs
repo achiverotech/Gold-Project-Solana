@@ -107,7 +107,76 @@ export function exitImpactPct(sizeUsd, reserveUsd) {
   return (sizeUsd / (side + sizeUsd)) * 100;
 }
 
-export function reading({ premium, impact10k, unitVerified, tradableShare }) {
+// ---- Observed exit cost, from real trades -------------------------------------------
+// A raw trade: { ts (unix s), fromAddr, toAddr, fromAmt, toAmt, pFromUsd, pToUsd }.
+// Normalised to the gold token's point of view: what was the cash value per gold token
+// actually paid or received, and how large was the trade.
+export function normaliseTrades(rawTrades, mint) {
+  const out = [];
+  for (const t of rawTrades) {
+    const sell = t.fromAddr === mint;
+    const buy = t.toAddr === mint;
+    if (sell === buy) continue; // not this token, or malformed
+    const goldAmt = sell ? t.fromAmt : t.toAmt;
+    const cashUsd = sell ? t.toAmt * t.pToUsd : t.fromAmt * t.pFromUsd;
+    if (!(goldAmt > 0) || !(cashUsd > 0) || !Number.isFinite(t.ts)) continue;
+    out.push({ ts: t.ts, side: sell ? 'sell' : 'buy', usd: cashUsd, price: cashUsd / goldAmt });
+  }
+  return out.sort((x, y) => x.ts - y.ts);
+}
+
+// Cost of each trade against the pool's own recent price: the median effective price of
+// up to 10 earlier trades in the previous hour (needs at least 3). Positive = worse than
+// that recent price (a seller received less, a buyer paid more). Includes pool fees.
+export function tradeCosts(trades) {
+  const out = [];
+  for (let i = 0; i < trades.length; i++) {
+    const t = trades[i];
+    const prev = [];
+    for (let j = i - 1; j >= 0 && prev.length < 10; j--) {
+      if (t.ts - trades[j].ts > 3600) break;
+      if (trades[j].ts < t.ts) prev.push(trades[j].price);
+    }
+    if (prev.length < 3) continue;
+    const mid = median(prev);
+    const costPct = (t.side === 'sell' ? (mid - t.price) / mid : (t.price - mid) / mid) * 100;
+    if (Math.abs(costPct) > 50) continue; // broken print
+    out.push({ ...t, costPct });
+  }
+  return out;
+}
+
+// poolsTrades: array of per-pool raw trade arrays (costs are measured within each pool).
+// For each sale size S, the median cost of real sales between S/3 and 3S, if at least
+// `minN` such sales were seen.
+export function observedExit(poolsTrades, mint, sizes = [1000, 10000, 100000], minN = 5) {
+  let all = [];
+  let n = 0, from = Infinity, to = -Infinity;
+  for (const raw of poolsTrades) {
+    const norm = normaliseTrades(raw, mint);
+    n += norm.length;
+    if (norm.length) { from = Math.min(from, norm[0].ts); to = Math.max(to, norm[norm.length - 1].ts); }
+    all = all.concat(tradeCosts(norm));
+  }
+  const sells = all.filter((t) => t.side === 'sell');
+  const bySize = {};
+  for (const S of sizes) {
+    const xs = sells.filter((t) => t.usd >= S / 3 && t.usd <= S * 3).map((t) => t.costPct);
+    bySize[S] = xs.length >= minN ? { medianPct: median(xs), n: xs.length } : { medianPct: null, n: xs.length };
+  }
+  const largest = sells.reduce((m, t) => (!m || t.usd > m.usd ? t : m), null);
+  const small = all.filter((t) => t.usd < 1000).map((t) => t.costPct);
+  return {
+    trades: n,
+    measuredSells: sells.length,
+    windowHours: n ? (to - from) / 3600 : 0,
+    typicalSmallTradeCostPct: small.length >= minN ? median(small) : null,
+    largestSell: largest && { usd: largest.usd, costPct: largest.costPct },
+    bySize,
+  };
+}
+
+export function reading({ premium, impact10k, observed10k, unitVerified, tradableShare }) {
   const notes = [];
   let price = 'unknown';
   if (premium !== null && unitVerified) {
@@ -122,13 +191,14 @@ export function reading({ premium, impact10k, unitVerified, tradableShare }) {
     notes.push('Gold content per token is not verified, so no premium is shown.');
   }
   let exit = 'unknown';
-  if (impact10k !== null) {
-    exit = impact10k < 0.5 ? 'easy' : impact10k < 2 ? 'moderate' : 'hard';
-    notes.push(
-      exit === 'easy'
-        ? 'Selling $10,000 should move the price by under 0.5%.'
-        : `Selling $10,000 is estimated to move the price by about ${impact10k.toFixed(1)}%.`
-    );
+  const level = (x) => (x < 0.5 ? 'easy' : x < 2 ? 'moderate' : 'hard');
+  if (observed10k && observed10k.medianPct !== null) {
+    const c = Math.max(0, observed10k.medianPct);
+    exit = level(c);
+    notes.push(`Real sales of around $10,000 in the past week cost about ${c.toFixed(2)}% against the recent pool price (${observed10k.n} sales).`);
+  } else if (impact10k !== null) {
+    exit = level(impact10k);
+    notes.push(`No sales near $10,000 were seen in the past week, so the exit cost is only an upper estimate: up to about ${impact10k.toFixed(1)}%.`);
   } else {
     notes.push('No Solana pool against dollars or SOL was found, so no exit cost is estimated.');
   }
@@ -181,6 +251,7 @@ export function buildSnapshot(raw, units, opts = {}) {
       const exit = Object.fromEntries(
         sizes.map((s) => [s, totalReserve > 0 ? exitImpactPct(s, totalReserve) : null])
       );
+      const observed = observedExit(raw.tradesByToken?.[t.id] ?? [], t.platforms.solana, sizes);
       const ratios = ratioSeries(raw.ohlcvByToken[t.id] ?? [], raw.benchChart ?? []);
       const ozPerToken = grams ? grams / TROY_OZ_G : null;
       const history = ratios.map(([ts, r]) => [
@@ -219,12 +290,14 @@ export function buildSnapshot(raw, units, opts = {}) {
             active: p.active, kind: p.kind,
           })),
           exitImpactPct: exit,
+          observedExit: observed,
         },
         historyKind: ozPerToken ? 'premiumPct' : 'impliedGrams',
         history,
         reading: reading({
           premium,
           impact10k: exit[10000] ?? null,
+          observed10k: observed.bySize[10000] ?? null,
           unitVerified: Boolean(unit.verified && grams),
           tradableShare: reportedReserve > 0 ? totalReserve / reportedReserve : null,
         }),

@@ -105,8 +105,20 @@
     tr.appendChild(liq);
     tr.appendChild(el('td', 'num', compact(t.solana.volume24hUsd)));
     [1000, 10000, 100000].forEach(function (s) {
-      var v = t.solana.exitImpactPct ? t.solana.exitImpactPct[s] : null;
-      tr.appendChild(el('td', 'num ' + impactClass(v), v === null || v === undefined ? '–' : '−' + v.toFixed(v < 1 ? 2 : 1) + '%'));
+      var obs = t.solana.observedExit && t.solana.observedExit.bySize ? t.solana.observedExit.bySize[s] : null;
+      var est = t.solana.exitImpactPct ? t.solana.exitImpactPct[s] : null;
+      var td;
+      if (obs && obs.medianPct !== null && obs.medianPct !== undefined) {
+        var c = Math.max(0, obs.medianPct);
+        td = el('td', 'num ' + impactClass(c), '−' + c.toFixed(2) + '%');
+        td.appendChild(el('span', 'sub', 'seen in ' + obs.n + ' sales'));
+      } else if (est !== null && est !== undefined) {
+        td = el('td', 'num muted', 'up to −' + est.toFixed(est < 1 ? 2 : 1) + '%');
+        td.appendChild(el('span', 'sub', 'estimate, no such sales'));
+      } else {
+        td = el('td', 'num', '–');
+      }
+      tr.appendChild(td);
     });
     return tr;
   }
@@ -123,6 +135,13 @@
     }
     c.appendChild(pills);
     c.appendChild(el('p', 'read', t.reading.text));
+    var ob = t.solana.observedExit;
+    if (ob && ob.trades) {
+      var bits = [ob.trades + ' trades checked over ' + (ob.windowHours < 48 ? ob.windowHours.toFixed(0) + ' hours' : (ob.windowHours / 24).toFixed(1) + ' days')];
+      if (ob.typicalSmallTradeCostPct !== null) bits.push('small trades cost about ' + Math.max(0, ob.typicalSmallTradeCostPct).toFixed(2) + '%');
+      if (ob.largestSell) bits.push('largest sale ' + compact(ob.largestSell.usd) + ' at ' + (ob.largestSell.costPct >= 0 ? '−' : '+') + Math.abs(ob.largestSell.costPct).toFixed(2) + '%');
+      c.appendChild(el('p', 'obs', bits.join(' · ')));
+    }
     c.appendChild(sparkline(t.history, t.historyKind));
     var cap = el('div', 'cap');
     cap.appendChild(el('span', null, t.historyKind === 'premiumPct' ? 'Premium to benchmark, 7 days (dashed line = 0%)' : 'Implied grams of gold per token, 7 days'));
