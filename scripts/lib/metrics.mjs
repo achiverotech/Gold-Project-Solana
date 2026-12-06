@@ -347,6 +347,7 @@ export function buildSnapshot(raw, units, opts = {}) {
     totals: {
       tokensOnSolana: tokens.length,
       liquidityUsd: tokens.reduce((s, t) => s + (t.solana.liquidityUsd || 0), 0),
+      reportedLiquidityUsd: tokens.reduce((s, t) => s + (t.solana.reportedLiquidityUsd || 0), 0),
       volume24hUsd: tokens.reduce((s, t) => s + (t.solana.volume24hUsd || 0), 0),
     },
     tokens,

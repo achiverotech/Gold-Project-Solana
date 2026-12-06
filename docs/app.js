@@ -178,10 +178,12 @@
         e.textContent = 'Some data could not be loaded in the last run: ' + s.errors.join('; ');
       }
       var tiles = document.getElementById('tiles');
-      tiles.appendChild(tile('Gold benchmark', usd(s.benchmark.usdPerTroyOz, 2), 'per troy ounce'));
-      tiles.appendChild(tile('Per gram', usd(s.benchmark.usdPerGram, 2), 'fine gold'));
+      tiles.appendChild(tile('Gold benchmark', usd(s.benchmark.usdPerTroyOz, 2), 'per troy ounce · ' + usd(s.benchmark.usdPerGram, 2) + ' per gram'));
       tiles.appendChild(tile('Gold tokens on Solana', String(s.totals.tokensOnSolana), 'tracked by CoinGecko'));
-      tiles.appendChild(tile('Tradable liquidity', compact(s.totals.liquidityUsd), 'in pools against dollars or SOL'));
+      var rep = s.totals.reportedLiquidityUsd;
+      if (rep === undefined) rep = s.tokens.reduce(function (a, t) { return a + (t.solana.reportedLiquidityUsd || 0); }, 0);
+      tiles.appendChild(tile('Reported pool reserves', compact(rep), 'all Solana pools, as reported'));
+      tiles.appendChild(tile('Tradable liquidity', compact(s.totals.liquidityUsd), 'against dollars or SOL only'));
       var turn = s.totals.liquidityUsd > 0 ? (s.totals.volume24hUsd / s.totals.liquidityUsd) * 100 : null;
       tiles.appendChild(tile('24h volume', compact(s.totals.volume24hUsd), turn === null ? '' : turn.toFixed(0) + '% of liquidity'));
       var tbody = document.querySelector('#table tbody');
