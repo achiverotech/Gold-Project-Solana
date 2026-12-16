@@ -1,20 +1,20 @@
 {
  "sample": false,
- "generatedAt": "2026-12-16T21:46:42.978Z",
+ "generatedAt": "2026-12-16T22:42:44.713Z",
  "benchmark": {
   "ids": [
    "pax-gold",
    "tether-gold"
   ],
-  "usdPerGram": 117.07871192072007,
-  "usdPerTroyOz": 3641.555,
+  "usdPerGram": 117.04045253230339,
+  "usdPerTroyOz": 3640.365,
   "note": "Median global CoinGecko price of the benchmark tokens, per gram of fine gold. A proxy for spot gold."
  },
  "totals": {
   "tokensOnSolana": 6,
-  "liquidityUsd": 3390815.3406999996,
-  "reportedLiquidityUsd": 18857718.7965,
-  "volume24hUsd": 1125198.9744380466
+  "liquidityUsd": 3382994.8147,
+  "reportedLiquidityUsd": 18853887.513699997,
+  "volume24hUsd": 1113146.1311044046
  },
  "tokens": [
   {
@@ -29,24 +29,24 @@
     "basis": "1 token = 1 fine troy ounce (changed from 1/10 troy ounce in the earlier DGLD)",
     "source": "https://www.kitco.com/news/article/2026-12-01/gold-tokenization-providing-lifeline-precious-metal-institutional-demand"
    },
-   "globalPriceUsd": 3662.51,
-   "globalMarketCapUsd": 10318314,
+   "globalPriceUsd": 3643.08,
+   "globalMarketCapUsd": 10262978,
    "solana": {
-    "priceUsd": 3664.4651214569,
+    "priceUsd": 3637.0577163517,
     "priceBasis": "volume-weighted, cash pools that traded",
-    "pricePerGramUsd": 117.81528942953734,
-    "premiumPct": 0.6291301780942504,
-    "impliedGrams": 31.299158158985342,
-    "liquidityUsd": 1937417.8535,
-    "reportedLiquidityUsd": 1937417.8535,
-    "volume24hUsd": 5615.2104129189,
-    "turnover24h": 0.002898295998859959,
+    "pricePerGramUsd": 116.93412089389633,
+    "premiumPct": -0.09085033089538674,
+    "impliedGrams": 31.07521918840723,
+    "liquidityUsd": 1929589.2625000002,
+    "reportedLiquidityUsd": 1929589.2625000002,
+    "volume24hUsd": 5763.3582552735,
+    "turnover24h": 0.002986831636804622,
     "poolCount": 2,
     "bestPool": {
      "address": "rQsUkcKpia3v3VykWVNZWALuYehNZSTTjDa7qJ3oxWs",
      "name": "DGLD / USDC",
      "dex": "hadron",
-     "reserveUsd": 1934886.9229
+     "reserveUsd": 1927058.3319
     },
     "pools": [
      {
@@ -54,9 +54,9 @@
       "name": "DGLD / USDC",
       "dex": "hadron",
       "counter": "USDC",
-      "priceUsd": 3664.4651214569,
-      "reserveUsd": 1934886.9229,
-      "volume24hUsd": 5615.2104129189,
+      "priceUsd": 3637.0577163517,
+      "reserveUsd": 1927058.3319,
+      "volume24hUsd": 5763.3582552735,
       "active": true,
       "kind": "cash"
      },
@@ -73,15 +73,15 @@
      }
     ],
     "exitImpactPct": {
-     "1000": 0.10312372841111417,
-     "10000": 1.0217542444623462,
-     "100000": 9.357084749362508
+     "1000": 0.10354168139304408,
+     "10000": 1.0258571066581261,
+     "100000": 9.391482363374285
     },
     "observedExit": {
-     "trades": 293,
+     "trades": 295,
      "measuredSells": 36,
-     "windowHours": 166.89333333333335,
-     "medianTradeUsd": 25.07953282331925,
+     "windowHours": 166.405,
+     "medianTradeUsd": 25.266523492648084,
      "typicalSmallTradeCostPct": 0.18224991852546765,
      "largestSell": {
       "usd": 5459.996630733734,
@@ -106,16 +106,12 @@
    "historyKind": "premiumPct",
    "history": [
     [
-     1796846400,
-     0.6662659059585518
-    ],
-    [
      1796850000,
-     0.9029598620945212
+     1.0094983382474387
     ],
     [
      1796853600,
-     0.802728245850659
+     0.9091608923661454
     ],
     [
      1796860800,
@@ -575,13 +571,17 @@
     ],
     [
      1797454800,
-     0.7214026642119009
+     0.1959043289421647
+    ],
+    [
+     1797458400,
+     -0.07384663520112467
     ]
    ],
    "reading": {
-    "price": "watch",
+    "price": "fair",
     "exit": "moderate",
-    "text": "Trades above the gold benchmark by 0.63%. Fewer than five sales near $10,000 were seen in the past week, so the exit cost is only a rough estimate from pool reserves: about 1.0%."
+    "text": "Trades within 0.5% of the gold benchmark. Fewer than five sales near $10,000 were seen in the past week, so the exit cost is only a rough estimate from pool reserves: about 1.0%."
    }
   },
   {
@@ -596,24 +596,24 @@
     "basis": "1 token = 1 XAUt locked on Ethereum = 1 fine troy ounce. Omnichain bridge token operated by Everdawn Labs, not issued by Tether.",
     "source": "https://www.coindesk.com/price/xaut0"
    },
-   "globalPriceUsd": 3639.91,
-   "globalMarketCapUsd": 105193334,
+   "globalPriceUsd": 3639.84,
+   "globalMarketCapUsd": 105185263,
    "solana": {
-    "priceUsd": 3655.3367659522646,
+    "priceUsd": 3636.5135615485747,
     "priceBasis": "volume-weighted, cash pools that traded",
-    "pricePerGramUsd": 117.52180598511947,
-    "premiumPct": 0.3784582672035519,
-    "impliedGrams": 31.22119047933734,
-    "liquidityUsd": 845254.4743999998,
-    "reportedLiquidityUsd": 1508401.8822000003,
-    "volume24hUsd": 575102.25439812,
-    "turnover24h": 0.6803894824766871,
+    "pricePerGramUsd": 116.91662591072695,
+    "premiumPct": -0.10579813978612851,
+    "impliedGrams": 31.070569900136793,
+    "liquidityUsd": 844959.0687999999,
+    "reportedLiquidityUsd": 1510961.9281000001,
+    "volume24hUsd": 564392.0503057198,
+    "turnover24h": 0.6679519412783654,
     "poolCount": 18,
     "bestPool": {
      "address": "9KWAAyaYF7nmMWzirnBmVhE1q4YXPHcXjzfi6YreNtDY",
      "name": "XAUt0 / USDT",
      "dex": "byreal",
-     "reserveUsd": 322295.4823
+     "reserveUsd": 321848.8292
     },
     "pools": [
      {
@@ -622,7 +622,7 @@
       "dex": "raydium-clmm",
       "counter": "GLDx",
       "priceUsd": 3626.336978176,
-      "reserveUsd": 427228.8265,
+      "reserveUsd": 428793.1983,
       "volume24hUsd": 39965.9648205367,
       "active": true,
       "kind": "gold"
@@ -632,9 +632,9 @@
       "name": "XAUt0 / USDT",
       "dex": "byreal",
       "counter": "USDT",
-      "priceUsd": 3660.8402560053,
-      "reserveUsd": 322295.4823,
-      "volume24hUsd": 4412.732696232,
+      "priceUsd": 3635.7324234347,
+      "reserveUsd": 321848.8292,
+      "volume24hUsd": 4350.205141804,
       "active": true,
       "kind": "cash"
      },
@@ -643,9 +643,9 @@
       "name": "XAUt0 / USDT",
       "dex": "byreal",
       "counter": "USDT",
-      "priceUsd": 3657.6869549499,
-      "reserveUsd": 178557.4254,
-      "volume24hUsd": 24591.399046236,
+      "priceUsd": 3626.0688383976,
+      "reserveUsd": 179913.3547,
+      "volume24hUsd": 23689.5441797049,
       "active": true,
       "kind": "cash"
      },
@@ -654,9 +654,9 @@
       "name": "XAUt0 / USDT",
       "dex": "meteora",
       "counter": "USDT",
-      "priceUsd": 3665.3990325424,
-      "reserveUsd": 156110.054,
-      "volume24hUsd": 222313.528302984,
+      "priceUsd": 3636.79544931,
+      "reserveUsd": 155646.6519,
+      "volume24hUsd": 218580.996512713,
       "active": true,
       "kind": "cash"
      },
@@ -665,9 +665,9 @@
       "name": "XAUt0 / USDT",
       "dex": "meteora-dlmm-pro",
       "counter": "USDT",
-      "priceUsd": 3641.1822638768,
-      "reserveUsd": 155337.3559,
-      "volume24hUsd": 156483.903966793,
+      "priceUsd": 3637.7271112606,
+      "reserveUsd": 154712.6688,
+      "volume24hUsd": 150254.624176381,
       "active": true,
       "kind": "cash"
      },
@@ -677,8 +677,8 @@
       "dex": "orca",
       "counter": "PAXG",
       "priceUsd": 3616.1822265781675,
-      "reserveUsd": 109627.2852,
-      "volume24hUsd": 50145.1896504731,
+      "reserveUsd": 110251.545,
+      "volume24hUsd": 50097.2371125883,
       "active": true,
       "kind": "gold"
      },
@@ -688,7 +688,7 @@
       "dex": "meteora",
       "counter": "GOLD",
       "priceUsd": 3660.2510839801944,
-      "reserveUsd": 60026.7359,
+      "reserveUsd": 60385.0022,
       "volume24hUsd": 30989.4520446052,
       "active": true,
       "kind": "other"
@@ -698,24 +698,24 @@
       "name": "XAUt0 / USDC",
       "dex": "orca",
       "counter": "USDC",
-      "priceUsd": 3640.0236101714,
-      "reserveUsd": 21413.8666,
-      "volume24hUsd": 6526.3572166376,
+      "priceUsd": 3636.202636613,
+      "reserveUsd": 21235.1775,
+      "volume24hUsd": 6472.3938352214,
       "active": true,
       "kind": "cash"
      }
     ],
     "exitImpactPct": {
-     "1000": 0.23605658753426353,
-     "10000": 2.3114587201492087,
-     "100000": 19.13409651891752
+     "1000": 0.23613892024719296,
+     "10000": 2.312248142301922,
+     "100000": 19.1395056487403
     },
     "observedExit": {
      "trades": 3600,
-     "measuredSells": 1954,
-     "windowHours": 27.41583333333333,
-     "medianTradeUsd": 28.91315289960476,
-     "typicalSmallTradeCostPct": 0.029191566428560377,
+     "measuredSells": 1936,
+     "windowHours": 27.985555555555557,
+     "medianTradeUsd": 28.89431103905064,
+     "typicalSmallTradeCostPct": 0.029978782105993414,
      "largestSell": {
       "usd": 13792.403240524847,
       "costPct": 0.7681900993597761
@@ -738,10 +738,6 @@
    },
    "historyKind": "premiumPct",
    "history": [
-    [
-     1796853600,
-     0.11347779665682456
-    ],
     [
      1796857200,
      0.30764081338623406
@@ -1408,7 +1404,11 @@
     ],
     [
      1797454800,
-     0.747072122474135
+     0.27531260999087426
+    ],
+    [
+     1797458400,
+     -0.08105227742002397
     ]
    ],
    "reading": {
@@ -1430,23 +1430,23 @@
     "source": "https://coinmarketcap.com/currencies/vnx-gold/"
    },
    "globalPriceUsd": 117,
-   "globalMarketCapUsd": 5148245,
+   "globalMarketCapUsd": 5147902,
    "solana": {
-    "priceUsd": 118.9507747678,
+    "priceUsd": 118.8422108856,
     "priceBasis": "volume-weighted, cash pools that traded",
-    "pricePerGramUsd": 118.9507747678,
-    "premiumPct": 1.5989780006698373,
-    "impliedGrams": 1.0159897800066984,
-    "liquidityUsd": 371241.6569,
-    "reportedLiquidityUsd": 14940047.410600001,
-    "volume24hUsd": 5120.1876712441,
-    "turnover24h": 0.013792061251960488,
+    "pricePerGramUsd": 118.8422108856,
+    "premiumPct": 1.5394321487259388,
+    "impliedGrams": 1.0153943214872594,
+    "liquidityUsd": 371060.789,
+    "reportedLiquidityUsd": 14940285.451399999,
+    "volume24hUsd": 5228.7323820709,
+    "turnover24h": 0.014091309394781943,
     "poolCount": 13,
     "bestPool": {
      "address": "2heEe7SnmSap5CvYaEPLLws8kaYJtzA5k2Chwnm5ed3V",
      "name": "VNXAU / USDC",
      "dex": "raydium-clmm",
-     "reserveUsd": 225865.7146
+     "reserveUsd": 225684.8467
     },
     "pools": [
      {
@@ -1465,9 +1465,9 @@
       "name": "VNXAU / USDC",
       "dex": "raydium-clmm",
       "counter": "USDC",
-      "priceUsd": 118.9507747678,
-      "reserveUsd": 225865.7146,
-      "volume24hUsd": 1950.9848741216,
+      "priceUsd": 118.8422108856,
+      "reserveUsd": 225684.8467,
+      "volume24hUsd": 2005.5164151278,
       "active": true,
       "kind": "cash"
      },
@@ -1498,9 +1498,9 @@
       "name": "VNXAU / VCHF",
       "dex": "orca",
       "counter": "VCHF",
-      "priceUsd": 118.9400321051,
-      "reserveUsd": 73003.3559,
-      "volume24hUsd": 670.8905478009,
+      "priceUsd": 119.0341358441,
+      "reserveUsd": 73433.2381,
+      "volume24hUsd": 670.8316488171,
       "active": true,
       "kind": "other"
      },
@@ -1531,23 +1531,23 @@
       "name": "VNXAU / XAUt0",
       "dex": "orca",
       "counter": "XAUt0",
-      "priceUsd": 118.9400321051,
-      "reserveUsd": 13419.6159,
-      "volume24hUsd": 2498.3122493216,
+      "priceUsd": 118.8629774697,
+      "reserveUsd": 13408.6424,
+      "volume24hUsd": 2552.384318126,
       "active": true,
       "kind": "gold"
      }
     ],
     "exitImpactPct": {
-     "1000": 0.535845869030596,
-     "10000": 5.111930094169888,
-     "100000": 35.01145226091441
+     "1000": 0.536105658641064,
+     "10000": 5.1142943917090085,
+     "100000": 35.02254118168845
     },
     "observedExit": {
      "trades": 1200,
-     "measuredSells": 668,
-     "windowHours": 163.8322222222222,
-     "medianTradeUsd": 0.6741093259311133,
+     "measuredSells": 666,
+     "windowHours": 164.87444444444444,
+     "medianTradeUsd": 0.6797067486737614,
      "typicalSmallTradeCostPct": 0.026291920199805797,
      "largestSell": {
       "usd": 948.0752422521281,
@@ -1572,16 +1572,12 @@
    "historyKind": "premiumPct",
    "history": [
     [
-     1796846400,
-     -1.08355490424632
-    ],
-    [
      1796850000,
-     -1.3528017511604484
+     -1.2486450228291202
     ],
     [
      1796853600,
-     -0.890878552822616
+     -0.7862341024886699
     ],
     [
      1796857200,
@@ -2166,12 +2162,16 @@
     [
      1797454800,
      1.6921397945981687
+    ],
+    [
+     1797458400,
+     1.5567133047695858
     ]
    ],
    "reading": {
     "price": "watch",
     "exit": "hard",
-    "text": "Trades above the gold benchmark by 1.60%. Fewer than five sales near $10,000 were seen in the past week, so the exit cost is only a rough estimate from pool reserves: about 5.1%. Only 2% of the reported pool reserves sit against dollars or SOL; the rest is paired with other gold tokens or thinly traded tokens."
+    "text": "Trades above the gold benchmark by 1.54%. Fewer than five sales near $10,000 were seen in the past week, so the exit cost is only a rough estimate from pool reserves: about 5.1%. Only 2% of the reported pool reserves sit against dollars or SOL; the rest is paired with other gold tokens or thinly traded tokens."
    }
   },
   {
@@ -2186,24 +2186,24 @@
     "basis": "1 token = 1 troy ounce of 99.99% gold",
     "source": "https://solana.com/zh/news/matrixdock-xaum-launch"
    },
-   "globalPriceUsd": 3658.68,
-   "globalMarketCapUsd": 63516341,
+   "globalPriceUsd": 3655.92,
+   "globalMarketCapUsd": 63464879,
    "solana": {
     "priceUsd": 3648.9448683049,
     "priceBasis": "liquidity-weighted, no recent trades",
     "pricePerGramUsd": 117.31630170376644,
-    "premiumPct": 0.20293166806213403,
-    "impliedGrams": 31.16659560429556,
-    "liquidityUsd": 124249.9084,
-    "reportedLiquidityUsd": 124249.9084,
+    "premiumPct": 0.23568703426442017,
+    "impliedGrams": 31.176783662023045,
+    "liquidityUsd": 124942.9014,
+    "reportedLiquidityUsd": 124942.9014,
     "volume24hUsd": 286.926613807,
-    "turnover24h": 0.0023092702240334207,
+    "turnover24h": 0.0022964619085354457,
     "poolCount": 1,
     "bestPool": {
      "address": "GxmnK8EyEhNebxCGiosFmG7Vjk2Njvt2cMcz2uUhWxL1",
      "name": "XAUM / USDC",
      "dex": "raydium-clmm",
-     "reserveUsd": 124249.9084
+     "reserveUsd": 124942.9014
     },
     "pools": [
      {
@@ -2212,16 +2212,16 @@
       "dex": "raydium-clmm",
       "counter": "USDC",
       "priceUsd": 3648.9448683049,
-      "reserveUsd": 124249.9084,
+      "reserveUsd": 124942.9014,
       "volume24hUsd": 286.926613807,
       "active": false,
       "kind": "cash"
      }
     ],
     "exitImpactPct": {
-     "1000": 1.58415956521993,
-     "10000": 13.864826828548612,
-     "100000": 61.680819275136614
+     "1000": 1.5755114921297992,
+     "10000": 13.79853708378988,
+     "100000": 61.54927500748906
     },
     "observedExit": {
      "trades": 0,
@@ -2248,10 +2248,6 @@
    },
    "historyKind": "premiumPct",
    "history": [
-    [
-     1796846400,
-     0.04707206147973597
-    ],
     [
      1796864400,
      0.3318473759675866
@@ -2340,7 +2336,7 @@
    "reading": {
     "price": "fair",
     "exit": "hard",
-    "text": "Trades within 0.5% of the gold benchmark. Fewer than five sales near $10,000 were seen in the past week, so the exit cost is only a rough estimate from pool reserves: about 13.9%."
+    "text": "Trades within 0.5% of the gold benchmark. Fewer than five sales near $10,000 were seen in the past week, so the exit cost is only a rough estimate from pool reserves: about 13.8%."
    }
   },
   {
@@ -2355,24 +2351,24 @@
     "basis": "1 token = 1 fine troy ounce",
     "source": "https://solanacompass.com/projects/paxos"
    },
-   "globalPriceUsd": 3640.98,
-   "globalMarketCapUsd": 1587867887,
+   "globalPriceUsd": 3639.52,
+   "globalMarketCapUsd": 1587141636,
    "solana": {
-    "priceUsd": 3634.945416944126,
+    "priceUsd": 3639.182536178997,
     "priceBasis": "volume-weighted, cash pools that traded",
-    "pricePerGramUsd": 116.86620889096636,
-    "premiumPct": -0.18150441379778393,
-    "impliedGrams": 31.047022616763428,
-    "liquidityUsd": 112651.44750000001,
-    "reportedLiquidityUsd": 347601.7417999999,
-    "volume24hUsd": 539074.3953419565,
-    "turnover24h": 4.78533039126689,
+    "pricePerGramUsd": 117.00243543766776,
+    "premiumPct": -0.032482012682877315,
+    "impliedGrams": 31.09337376472101,
+    "liquidityUsd": 112442.79300000002,
+    "reportedLiquidityUsd": 348107.9702999999,
+    "volume24hUsd": 537475.0635475335,
+    "turnover24h": 4.779986775564472,
     "poolCount": 14,
     "bestPool": {
      "address": "2yfN16vb3Fmmj7uFYPbfzyvYNAvSxEtNyd1dtXzzPvEx",
      "name": "PAXG / USDC",
      "dex": "zerofi",
-     "reserveUsd": 101075.0678
+     "reserveUsd": 100849.4855
     },
     "pools": [
      {
@@ -2381,8 +2377,8 @@
       "dex": "orca",
       "counter": "XAUt0",
       "priceUsd": 3633.2748042862,
-      "reserveUsd": 109627.2852,
-      "volume24hUsd": 50145.1896504731,
+      "reserveUsd": 110251.545,
+      "volume24hUsd": 50097.2371125883,
       "active": true,
       "kind": "gold"
      },
@@ -2391,9 +2387,9 @@
       "name": "PAXG / USDC",
       "dex": "zerofi",
       "counter": "USDC",
-      "priceUsd": 3634.9397669417,
-      "reserveUsd": 101075.0678,
-      "volume24hUsd": 277774.427518976,
+      "priceUsd": 3639.1975397642,
+      "reserveUsd": 100849.4855,
+      "volume24hUsd": 277649.505010846,
       "active": true,
       "kind": "cash"
      },
@@ -2402,9 +2398,9 @@
       "name": "PAXG / GLDx",
       "dex": "orca",
       "counter": "GLDx",
-      "priceUsd": 3626.5292411109,
-      "reserveUsd": 46537.8036,
-      "volume24hUsd": 207773.847713552,
+      "priceUsd": 3639.8452355976,
+      "reserveUsd": 46570.905,
+      "volume24hUsd": 206698.871188711,
       "active": true,
       "kind": "gold"
      },
@@ -2446,9 +2442,9 @@
       "name": "PAXG / GLDx",
       "dex": "orca",
       "counter": "GLDx",
-      "priceUsd": 3638.0799642428,
-      "reserveUsd": 10415.0057,
-      "volume24hUsd": 2160.8964766388,
+      "priceUsd": 3641.9904556785,
+      "reserveUsd": 10436.4791,
+      "volume24hUsd": 2170.2204891067,
       "active": true,
       "kind": "gold"
      },
@@ -2458,23 +2454,23 @@
       "dex": "raydium-clmm",
       "counter": "XAUt0",
       "priceUsd": 3627.9113083759,
-      "reserveUsd": 6590.4764,
+      "reserveUsd": 6626.5248,
       "volume24hUsd": 66.0974329465,
       "active": false,
       "kind": "gold"
      }
     ],
     "exitImpactPct": {
-     "1000": 1.7444175748413466,
-     "10000": 15.077106489923525,
-     "100000": 63.968998576281976
+     "1000": 1.747598033543274,
+     "10000": 15.100859432947777,
+     "100000": 64.01171813875061
     },
     "observedExit": {
-     "trades": 2051,
-     "measuredSells": 1069,
-     "windowHours": 167.37472222222223,
-     "medianTradeUsd": 28.289610243438073,
-     "typicalSmallTradeCostPct": 0.01818488873915397,
+     "trades": 2055,
+     "measuredSells": 1070,
+     "windowHours": 167.64444444444445,
+     "medianTradeUsd": 27.3842863172871,
+     "typicalSmallTradeCostPct": 0.018443959245771406,
      "largestSell": {
       "usd": 10500.763035531481,
       "costPct": 0.6110192600881356
@@ -2497,10 +2493,6 @@
    },
    "historyKind": "premiumPct",
    "history": [
-    [
-     1796853600,
-     0.1741735992899729
-    ],
     [
      1796857200,
      -0.5217353190424712
@@ -3167,7 +3159,11 @@
     ],
     [
      1797454800,
-     -0.09013053978043084
+     0.212011672752066
+    ],
+    [
+     1797458400,
+     -0.015056167969684786
     ]
    ],
    "reading": {
